@@ -595,30 +595,44 @@ function animate() {
             refreshHud();
             toast('+1 بيضة');
           }
-        } else {
-          eg.position.set(a.group.position.x - 0.18, 0, a.group.position.z + 0.16);
         }
+        // once it is on the ground the egg stays exactly where she laid it
       }
     });
   }
   world.animals.forEach((a, i) => {
     a.t += dt;
     if (a.kind === 'hen') {
-      // hens range the whole yard, peck now and then
-      if (a.t > 5 + a.phase) {
-        a.t = 0;
-        a.target.copy(henSpot(a.home));
+      // a hen walks a little, stops, pecks at the ground, then walks on
+      if (!a.ai) a.ai = { mode: 'walk', timer: 2.4 + Math.random() * 3, speed: 0.34 + Math.random() * 0.12 };
+      const ai = a.ai;
+      ai.timer -= dt;
+      if (ai.timer <= 0) {
+        if (ai.mode === 'walk') {
+          ai.mode = Math.random() < 0.62 ? 'peck' : 'idle';
+          ai.timer = 1.6 + Math.random() * 2.6;
+        } else {
+          ai.mode = 'walk';
+          ai.timer = 3.5 + Math.random() * 4.5;
+          a.target.copy(henSpot(a.home));
+        }
       }
-      a.group.position.lerp(a.target, 1 - Math.pow(0.0016, dt));
-      const cyc = (t * 0.32 + a.phase) % 1;
-      const down = cyc > 0.72;
-      if (a.pose) { a.pose.visible = down; a.mesh.visible = !down; }
-      const peck = down ? 1 : 0;
-      const step = Math.abs(Math.sin(t * 3.4 + a.phase));
-      const moving = a.group.position.distanceTo(a.target) > 0.04;
-      a.mesh.rotation.x = peck * 0.1;
-      a.mesh.rotation.z = moving ? Math.sin(t * 3.4 + a.phase) * 0.045 : Math.sin(t * 0.9 + a.phase) * 0.008;
-      a.mesh.position.y = (a.group.userData.h || 0.5) / 2 + (moving ? step * 0.035 : step * 0.008);
+      const dx = a.target.x - a.group.position.x, dz = a.target.z - a.group.position.z;
+      const dist = Math.hypot(dx, dz);
+      const moving = ai.mode === 'walk' && dist > 0.10;
+      if (moving) {
+        const stepLen = Math.min(dist, ai.speed * dt);
+        a.group.position.x += (dx / dist) * stepLen;
+        a.group.position.z += (dz / dist) * stepLen;
+      }
+      const pecking = ai.mode === 'peck';
+      const peckAmt = pecking ? 0.5 + 0.5 * Math.sin(t * 3.1 + a.phase * 3) : 0;
+      const gait = moving ? Math.abs(Math.sin(t * 4.4 + a.phase)) : 0;
+      const baseY = (a.group.userData.h || 0.5) / 2;
+      a.mesh.rotation.x = peckAmt * 0.30;
+      a.mesh.rotation.z = moving ? Math.sin(t * 4.4 + a.phase) * 0.026 : Math.sin(t * 0.9 + a.phase) * 0.006;
+      a.mesh.position.y = baseY + gait * 0.020 - peckAmt * 0.015;
+      a.mesh.position.z = peckAmt * 0.045;
     } else if (a.head) {
       // cow: wander slowly, then stop and put its head down to graze
       if (a.t > 7 + a.phase) {
