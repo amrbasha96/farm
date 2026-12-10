@@ -1,8 +1,8 @@
-import * as THREE from './2-three.module.min.js';
-import { Game, CROPS, GOODS } from './6-game.js';
-import { buildWorld, PLOTS } from './5-world.js';
-import { clamp, lerp } from './7-util.js';
-import { Audio } from './8-audio.js';
+import * as THREE from './three.module.min.js';
+import { Game, CROPS, GOODS } from './game.js';
+import { buildWorld, PLOTS } from './world.js';
+import { clamp, lerp } from './util.js';
+import { Audio } from './audio.js';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -116,11 +116,45 @@ function onPlotTap(id) {
 }
 
 
+// milking takes three taps in a row: each one squirts, and the jar fills a third
+const MILK = { taps: 0, t: 0, last: 0 };
+const TAP_MS = 2800;
+function cowJar() {
+  const c = world.animals.find((a) => a.id === 'cow-1');
+  return c && c.jar ? c.jar : null;
+}
+function setJar(part) {
+  const j = cowJar();
+  if (!j) return;
+  if (part <= 0) { j.group.visible = false; j.milk.scale.y = 0.001; j.milk.position.y = 0.02; return; }
+  j.group.visible = true;
+  const v = Math.min(1, part / 3);
+  j.milk.scale.y = Math.max(0.001, v);
+  j.milk.position.y = 0.02 + (0.28 * v) / 2;
+}
+
 pills.filter((p) => p.kind === 'animal').forEach((p) => {
   p.el.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (p.id === 'cow-1') {
+      const now = performance.now();
+      if (now - MILK.last < 260) return; // one tap per press, however many handlers fire
+      MILK.last = now;
+      if (now - MILK.t > TAP_MS) MILK.taps = 0;
+      MILK.t = now;
+      if (!game.animalReady(p.id)) { toast('لسه مش وقت الحلب'); return; }
+      MILK.taps += 1;
+      setJar(MILK.taps);
+      Audio.play('milk', { rate: 0.96 + Math.random() * 0.08 });
+      if (MILK.taps < 3) { toast('كمّل الحلب ' + MILK.taps + '/3'); return; }
+      const got = game.collectAnimal(p.id);
+      MILK.taps = 0;
+      if (got) { toast('+2 لبن'); refreshHud(); }
+      setTimeout(() => setJar(0), 1500);
+      return;
+    }
     const got = game.collectAnimal(p.id);
-    if (got) { Audio.play(got.item === 'milk' ? 'cow' : 'egg'); toast(got.item === 'milk' ? '+2 لبن' : '+1 بيضة'); refreshHud(); }
+    if (got) { Audio.play('egg'); toast('+1 بيضة'); refreshHud(); }
   }, true);
 });
 
@@ -386,7 +420,7 @@ function updatePills(now) {
       const a = world.stations[p.id];
       const ready = game.animalReady(p.id);
       if (!ready) { p.el.style.display = 'none'; continue; }
-      text = p.id === 'cow-1' ? 'احلب' : 'اجمع';
+      text = p.id === 'cow-1' ? (MILK.taps ? 'احلب ' + MILK.taps + '/3' : 'احلب') : 'اجمع';
       cls = 'pill ripe tap';
       p.world.set(a.group.position.x, (a.group.userData.h || 1) + 0.35, a.group.position.z);
     }
@@ -661,12 +695,19 @@ muteBtn.addEventListener('click', () => {
   const muted = Audio.toggle();
   muteBtn.classList.toggle('off-state', muted);
 });
+const musicBtn = document.getElementById('music');
+musicBtn.classList.toggle('off-state', !Audio.musicOn);
+musicBtn.addEventListener('click', () => {
+  const on = Audio.toggleMusic();
+  musicBtn.classList.toggle('off-state', !on);
+  toast(on ? 'الموسيقى شغالة' : 'الموسيقى مقفولة');
+});
 
 document.getElementById('go').addEventListener('click', () => {
   document.getElementById('start').classList.add('hidden');
   Audio.init();
 });
 window.__renderer = renderer;
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('10-sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__ready = true;
 requestAnimationFrame(animate);

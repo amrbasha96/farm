@@ -4,17 +4,22 @@
 
 const KEY = 'mazraa.muted';
 const FILES = {
-  music: ['28-music.ogg', 0.34],
-  rooster: ['29-sfx-rooster.ogg', 0.40],
-  cow: ['30-sfx-cow.ogg', 0.38],
-  harvest: ['31-sfx-harvest.ogg', 0.46],
-  egg: ['32-sfx-egg.ogg', 0.42],
-  fill: ['33-sfx-water-fill.ogg', 0.42],
-  pour: ['34-sfx-water-pour.ogg', 0.46],
+  music: ['./music.ogg', 0.34],
+  rooster: ['./sfx-rooster.ogg', 0.40],
+  cow: ['./sfx-cow.ogg', 0.38],
+  harvest: ['./sfx-harvest.ogg', 0.46],
+  egg: ['./sfx-egg.ogg', 0.42],
+  fill: ['./sfx-water-fill.ogg', 0.42],
+  pour: ['./sfx-water-pour.ogg', 0.46],
+  milk: ['./sfx-milk.ogg', 0.52],
 };
 
-let stored = false;
-try { stored = localStorage.getItem(KEY) === '1'; } catch (e) {}
+const MKEY = 'mazraa.music';
+let stored = false, musicStored = false;
+try {
+  stored = localStorage.getItem(KEY) === '1';
+  musicStored = localStorage.getItem(MKEY) === '1'; // music is off unless he turned it on
+} catch (e) {}
 
 export const Audio = {
   ctx: null,
@@ -23,6 +28,7 @@ export const Audio = {
   musicSrc: null,
   buf: {},
   muted: stored,
+  musicOn: musicStored,
   started: false,
   failed: {},
 
@@ -44,7 +50,8 @@ export const Audio = {
       return;
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-    for (const name of Object.keys(FILES)) this.load(name);
+    // the music track is only fetched if he turns it on; the effects always are
+    for (const name of Object.keys(FILES)) if (name !== 'music' || this.musicOn) this.load(name);
   },
 
   load(name) {
@@ -60,6 +67,7 @@ export const Audio = {
   },
 
   startMusic() {
+    if (!this.musicOn) return;
     if (!this.ctx || !this.buf.music || this.musicSrc) return;
     const src = this.ctx.createBufferSource();
     src.buffer = this.buf.music;
@@ -92,5 +100,20 @@ export const Audio = {
   toggle() {
     this.setMuted(!this.muted);
     return this.muted;
+  },
+
+  setMusic(on) {
+    this.musicOn = !!on;
+    try { localStorage.setItem(MKEY, this.musicOn ? '1' : '0'); } catch (e) {}
+    if (!this.musicOn) {
+      if (this.musicSrc) { try { this.musicSrc.stop(); } catch (e) {} this.musicSrc = null; }
+    } else {
+      if (this.ctx && !this.buf.music) this.load('music'); else this.startMusic();
+    }
+  },
+
+  toggleMusic() {
+    this.setMusic(!this.musicOn);
+    return this.musicOn;
   },
 };
