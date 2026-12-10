@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1d1208">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>المزرعة السعيدة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+
+<div id="labels"></div>
+
+<header id="top">
+  <div class="coin">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#f0c14b"/><circle cx="12" cy="12" r="9.2" fill="none" stroke="#8a5a12" stroke-width="1.4"/><circle cx="12" cy="12" r="6" fill="none" stroke="#b8822a" stroke-width="1.1" opacity=".8"/><path d="M12 8.4v7.2M9.9 10.2h3.3a1.6 1.6 0 0 1 0 3.2H9.9" fill="none" stroke="#8a5a12" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <span id="coins">0</span>
+  </div>
+  <div class="lvl">
+    <div class="badge"><span id="lvl">1</span></div>
+    <div class="xp"><i id="xpbar"></i><em id="xptxt">0/100</em></div>
+  </div>
+</header>
+
+<nav id="dock">
+  <button data-sheet="market">
+    <svg viewBox="0 0 32 32"><path d="M4 13h24l-2-6H6z" fill="#e8b64c" opacity=".95"/><path d="M6 13v14h20V13" fill="none" stroke="#f0dca8" stroke-width="2"/><path d="M12 27v-8h8v8" fill="none" stroke="#f0dca8" stroke-width="2"/></svg>
+    <b>السوق</b>
+  </button>
+  <button data-sheet="seeds">
+    <svg viewBox="0 0 32 32"><path d="M9 11h14l-1.6 16H10.6z" fill="#c98b3f"/><path d="M9 11h14l-1.6 16H10.6z" fill="none" stroke="#f0dca8" stroke-width="1.8"/><path d="M12 11c0-3 1.8-5 4-5s4 2 4 5" fill="none" stroke="#8fce6a" stroke-width="2"/><circle cx="16" cy="18" r="2.4" fill="#f5e6c8"/></svg>
+    <b>البذور</b>
+  </button>
+  <button data-sheet="store">
+    <svg viewBox="0 0 32 32"><path d="M6 12l10-6 10 6v14H6z" fill="none" stroke="#f0dca8" stroke-width="2"/><path d="M12 26v-8h8v8" fill="none" stroke="#e8b64c" stroke-width="2"/></svg>
+    <b>المخزن</b>
+  </button>
+  <button data-sheet="quests">
+    <svg viewBox="0 0 32 32"><rect x="7" y="6" width="18" height="21" rx="2.5" fill="none" stroke="#f0dca8" stroke-width="2"/><path d="M11 12h10M11 17h10M11 22h6" stroke="#e8b64c" stroke-width="2" stroke-linecap="round"/></svg>
+    <b>المهام</b>
+  </button>
+</nav>
+
+<div id="sheet" class="hidden"><div class="card">
+  <div class="head"><h3 id="sh-title"></h3><button id="sh-close" aria-label="إغلاق">×</button></div>
+  <div id="sh-body"></div>
+</div></div>
+
+<div id="toasts"></div>
+
+<div id="start">
+  <div class="logo">المزرعة السعيدة</div>
+  <div class="sub">مزرعتك في جيبك</div>
+  <button id="go">ابدأ</button>
+</div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

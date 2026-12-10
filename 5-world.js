@@ -1,0 +1,360 @@
+import * as THREE from './three.module.min.js';
+import { tex, normalFrom, blobShadow, maskCanvas, canvasTex, mulberry32 } from './util.js';
+
+const A = './';
+const R = mulberry32(20261210);
+
+export const PLOTS = [
+  { x: -1.35, z: -0.5 }, { x: 1.35, z: -0.5 },
+  { x: -1.35, z: 2.5 },  { x: 1.35, z: 2.5 },
+  { x: -1.35, z: 5.4 },  { x: 1.35, z: 5.4 },
+];
+
+const CROP_IMG = { wheat: A + 'wheat.webp', corn: A + 'corn.webp', tomato: A + 'tomato.webp' };
+const CROP_ASPECT = { wheat: 540 / 360, corn: 540 / 360, tomato: 1 };
+
+function std(o) { return new THREE.MeshStandardMaterial(o); }
+
+export function buildWorld(scene) {
+  const root = new THREE.Group();
+  scene.add(root);
+  const api = { root, plots: [], animals: [], props: [], sky: null };
+
+  // ---------------- materials ----------------
+  const grassMap = tex(A + 'grass.webp', { rx: 17, ry: 17 });
+  const grass = std({ map: grassMap, normalMap: normalFrom(A + 'grass.webp', 1.1), normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.97, color: 0xf2f0e6 });
+  const dirt = std({ map: tex(A + 'dirt.webp', { rx: 6, ry: 6 }), normalMap: normalFrom(A + 'dirt.webp', 1.4), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.98 });
+  const soil = std({ map: tex(A + 'dirt.webp', { rx: 6, ry: 6 }), normalMap: normalFrom(A + 'dirt.webp', 1.8), normalScale: new THREE.Vector2(1, 1), roughness: 1, color: 0xa9825c });
+  const wood = std({ map: tex(A + 'wood.webp', { rx: 2, ry: 1 }), normalMap: normalFrom(A + 'wood.webp', 1.2), roughness: 0.88 });
+  const woodDark = std({ map: tex(A + 'wood.webp', { rx: 1, ry: 1 }), normalMap: normalFrom(A + 'wood.webp', 1.2), roughness: 0.9, color: 0x9a7550 });
+  const tiles = std({ map: tex(A + 'tiles.webp', { rx: 3, ry: 2 }), normalMap: normalFrom(A + 'tiles.webp', 1.5), roughness: 0.82 });
+  const stone = std({ map: tex(A + 'stone.webp', { rx: 2, ry: 1 }), normalMap: normalFrom(A + 'stone.webp', 1.4), roughness: 0.93 });
+  const straw = std({ color: 0xd9b972, roughness: 1 });
+  const iron = std({ color: 0x4a4640, roughness: 0.62, metalness: 0.55 });
+  const glassMat = std({ color: 0x2b2a24, roughness: 0.28, metalness: 0.2 });
+
+  function box(w, h, d, mat, x, y, z, ry = 0, parent = root) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.rotation.y = ry;
+    m.castShadow = true; m.receiveShadow = true;
+    parent.add(m); return m;
+  }
+  function cyl(rt, rb, h, mat, x, y, z, seg = 14, parent = root) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+    parent.add(m); return m;
+  }
+
+  // ---------------- ground ----------------
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90, 1, 1), grass);
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  root.add(ground);
+
+  // painted dirt paths + stone yard, feathered into the grass
+  const MASK = 1024, SPAN = 26, CX = 0, CZ = 2.2;
+  const toPx = (v) => ((v + SPAN / 2) / SPAN) * MASK;
+  const W = (v) => (v / SPAN) * MASK;
+  const pathMask = maskCanvas(MASK, (ctx) => {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = W(1.55);
+    ctx.beginPath();
+    ctx.moveTo(toPx(-3.2 - CX), toPx(-2.9 - CZ));
+    ctx.lineTo(toPx(-2.4 - CX), toPx(0.6 - CZ));
+    ctx.lineTo(toPx(-2.6 - CX), toPx(7.6 - CZ));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(toPx(-2.6 - CX), toPx(0.9 - CZ));
+    ctx.lineTo(toPx(2.7 - CX), toPx(0.9 - CZ));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(toPx(2.4 - CX), toPx(0.9 - CZ));
+    ctx.lineTo(toPx(3.4 - CX), toPx(-2.2 - CZ));
+    ctx.stroke();
+    ctx.beginPath(); // yard in front of the barn
+    ctx.ellipse(toPx(-3.2 - CX), toPx(-1.6 - CZ), W(2.1), W(1.5), 0.1, 0, 7);
+    ctx.fill();
+  }, 14);
+
+  const decal = new THREE.Mesh(
+    new THREE.PlaneGeometry(SPAN, SPAN),
+    std({ map: tex(A + 'dirt.webp', { rx: 13, ry: 13 }), alphaMap: canvasTex(pathMask, { srgb: false }), transparent: true, roughness: 0.97, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+  );
+  decal.rotation.x = -Math.PI / 2;
+  decal.position.set(CX, 0.012, CZ);
+  decal.receiveShadow = true;
+  root.add(decal);
+
+  // large soft colour variation so the lawn is not one flat green
+  const gvC = document.createElement('canvas');
+  gvC.width = gvC.height = 512;
+  const gvx = gvC.getContext('2d');
+  const gcols = ['rgba(124,152,62,', 'rgba(88,118,44,', 'rgba(158,168,86,', 'rgba(72,102,40,', 'rgba(140,150,70,'];
+  for (let i = 0; i < 34; i++) {
+    const x = R() * 512, y = R() * 512, r = 55 + R() * 165;
+    const g = gvx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, gcols[i % 5] + '0.5)');
+    g.addColorStop(1, gcols[i % 5] + '0)');
+    gvx.fillStyle = g; gvx.beginPath(); gvx.arc(x, y, r, 0, 7); gvx.fill();
+  }
+  const gv = new THREE.Mesh(new THREE.PlaneGeometry(30, 30),
+    new THREE.MeshBasicMaterial({ map: canvasTex(gvC), transparent: true, depthWrite: false, opacity: 0.85 }));
+  gv.rotation.x = -Math.PI / 2; gv.position.set(CX, 0.006, CZ);
+  root.add(gv);
+
+  // baked ambient occlusion where things meet the ground
+  const aoCanvas = document.createElement('canvas');
+  aoCanvas.width = aoCanvas.height = MASK;
+  const actx = aoCanvas.getContext('2d');
+  actx.clearRect(0, 0, MASK, MASK);
+  const aoSpots = [
+    [-3.05, -4.6, 3.2], [3.95, -1.9, 2.0], [-3.7, 2.7, 1.6], [5.5, -4.2, 2.2], [-5.5, -3.4, 2.0],
+    [0, 2.6, 5.6],
+  ];
+  for (const [x, z, r] of aoSpots) {
+    const g = actx.createRadialGradient(toPx(x - CX), toPx(z - CZ), 1, toPx(x - CX), toPx(z - CZ), (r / SPAN) * MASK);
+    g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(0.55, 'rgba(0,0,0,.18)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    actx.fillStyle = g; actx.beginPath();
+    actx.arc(toPx(x - CX), toPx(z - CZ), (r / SPAN) * MASK, 0, 7); actx.fill();
+  }
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(SPAN, SPAN),
+    new THREE.MeshBasicMaterial({ map: canvasTex(aoCanvas), transparent: true, depthWrite: false, opacity: 0.85 }));
+  ao.rotation.x = -Math.PI / 2; ao.position.set(CX, 0.02, CZ);
+  root.add(ao);
+
+  // ---------------- barn ----------------
+  const barn = new THREE.Group();
+  barn.position.set(-2.75, 0, -4.7); barn.rotation.y = 0.09; root.add(barn);
+  const BW = 4.2, BD = 3.0, WH = 2.45, RH = 1.05;
+  box(BW + 0.3, 0.42, BD + 0.3, stone, 0, 0.21, 0, 0, barn);
+  box(BW, WH, BD, wood, 0, 0.42 + WH / 2, 0, 0, barn);
+  // corner posts
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.22, WH, 0.22, woodDark, sx * (BW / 2 - 0.02), 0.42 + WH / 2, sz * (BD / 2 - 0.02), 0, barn);
+  // gable ends
+  for (const sz of [-1, 1]) {
+    const s = new THREE.Shape();
+    s.moveTo(-BW / 2, 0); s.lineTo(BW / 2, 0); s.lineTo(0, RH); s.closePath();
+    const g = new THREE.Mesh(new THREE.ShapeGeometry(s), wood);
+    g.position.set(0, 0.42 + WH, sz * (BD / 2 - 0.01));
+    if (sz < 0) g.rotation.y = Math.PI;
+    g.castShadow = true; g.receiveShadow = true; barn.add(g);
+  }
+  // roof slabs
+  const slope = Math.hypot(BW / 2 + 0.35, RH);
+  const ang = Math.atan2(RH, BW / 2 + 0.35);
+  for (const sx of [-1, 1]) {
+    const m = box(slope, 0.14, BD + 0.75, tiles, sx * (BW / 4 + 0.09), 0.42 + WH + RH / 2 + 0.02, 0, 0, barn);
+    m.rotation.z = -sx * ang;
+  }
+  box(0.22, 0.13, BD + 0.8, woodDark, 0, 0.42 + WH + RH + 0.02, 0, 0, barn);
+  // door
+  box(1.25, 1.95, 0.08, woodDark, 0, 0.42 + 0.975, BD / 2 + 0.03, 0, barn);
+  box(1.45, 0.1, 0.12, woodDark, 0, 0.42 + 1.98, BD / 2 + 0.05, 0, barn);
+  box(0.1, 2.0, 0.12, woodDark, 0.66, 0.42 + 1.0, BD / 2 + 0.05, 0, barn);
+  box(0.1, 2.0, 0.12, woodDark, -0.66, 0.42 + 1.0, BD / 2 + 0.05, 0, barn);
+  // windows
+  for (const sx of [-1, 1]) {
+    box(0.62, 0.62, 0.07, glassMat, sx * 1.35, 0.42 + 1.65, BD / 2 + 0.03, 0, barn);
+    box(0.76, 0.09, 0.1, woodDark, sx * 1.35, 0.42 + 1.98, BD / 2 + 0.06, 0, barn);
+    box(0.76, 0.09, 0.1, woodDark, sx * 1.35, 0.42 + 1.32, BD / 2 + 0.06, 0, barn);
+    box(0.09, 0.76, 0.1, woodDark, sx * 1.35 - 0.35, 0.42 + 1.65, BD / 2 + 0.06, 0, barn);
+    box(0.09, 0.76, 0.1, woodDark, sx * 1.35 + 0.35, 0.42 + 1.65, BD / 2 + 0.06, 0, barn);
+  }
+  // hay bales and crates by the barn
+  cyl(0.5, 0.5, 0.9, straw, -2.3, 0.45, -2.5, 14).rotation.z = Math.PI / 2;
+  cyl(0.5, 0.5, 0.9, straw, -2.3, 1.35, -2.5, 14).rotation.z = Math.PI / 2;
+  box(0.8, 0.7, 0.8, woodDark, -1.1, 0.35, -2.7, 0.2);
+  box(0.66, 0.55, 0.66, woodDark, -1.15, 1.0, -2.75, -0.15);
+  cyl(0.34, 0.34, 0.85, woodDark, -0.2, 0.42, -2.9, 12);
+  cyl(0.36, 0.36, 0.06, iron, -0.2, 0.86, -2.9, 12);
+
+  // ---------------- chicken coop ----------------
+  const coop = new THREE.Group();
+  coop.position.set(3.75, 0, -2.9); coop.rotation.y = -0.16; root.add(coop);
+  box(2.5, 0.24, 2.0, stone, 0, 0.12, 0, 0, coop);
+  box(2.2, 1.15, 1.7, wood, 0, 0.24 + 0.575, 0, 0, coop);
+  const cr = box(2.7, 0.12, 2.2, tiles, 0, 0.24 + 1.35, 0.06, 0, coop);
+  cr.rotation.x = 0.16;
+  box(0.62, 0.62, 0.06, glassMat, 0, 0.24 + 0.5, 0.86, 0, coop);
+  box(0.5, 0.1, 0.3, woodDark, 0, 0.3, 0.95, 0, coop).rotation.x = 0.2;
+  // wire run
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    box(0.07, 0.85, 0.07, woodDark, Math.cos(a) * 1.7, 0.42, Math.sin(a) * 1.5, 0, coop);
+  }
+
+  // ---------------- well ----------------
+  const well = new THREE.Group();
+  well.position.set(-3.35, 0, 2.5); root.add(well);
+  const wb = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.92, 1.0, 20, 1, true), stone);
+  wb.position.y = 0.5; wb.castShadow = wb.receiveShadow = true; well.add(wb);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.09, 8, 22), stone);
+  rim.rotation.x = Math.PI / 2; rim.position.y = 1.0; rim.castShadow = true; well.add(rim);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(0.82, 20), std({ color: 0x1d3a44, roughness: 0.12, metalness: 0.5 }));
+  water.rotation.x = -Math.PI / 2; water.position.y = 0.72; well.add(water);
+  for (const sx of [-1, 1]) box(0.12, 1.5, 0.12, woodDark, sx * 0.72, 1.75, 0, 0, well);
+  const wr = box(1.7, 0.1, 1.3, tiles, 0, 2.5, 0, 0, well); wr.rotation.x = 0;
+  box(1.55, 0.09, 0.09, woodDark, 0, 2.2, 0, 0, well);
+  cyl(0.16, 0.13, 0.26, woodDark, 0, 1.72, 0.02, 10, well);
+
+  // ---------------- fences ----------------
+  const fenceMat = woodDark;
+  function fenceRun(x1, z1, x2, z2, group = root) {
+    const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+    const n = Math.max(1, Math.round(len / 1.7));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      box(0.13, 1.0, 0.13, fenceMat, x1 + dx * t, 0.5, z1 + dz * t, 0, group);
+    }
+    for (const y of [0.42, 0.78]) {
+      const m = box(len, 0.09, 0.06, fenceMat, x1 + dx / 2, y, z1 + dz / 2, 0, group);
+      m.rotation.y = Math.atan2(dx, dz) + Math.PI / 2;
+    }
+  }
+  fenceRun(-6.6, 6.9, 6.6, 6.9);
+  fenceRun(-6.6, -5.6, -6.6, 6.9);
+  fenceRun(6.6, -5.6, 6.6, 6.9);
+  fenceRun(2.9, -3.2, 6.2, -3.2);
+  fenceRun(2.9, -3.2, 2.9, -1.4);
+
+  // ---------------- trees ----------------
+  function billboard(url, h, x, z, opts = {}) {
+    const g = new THREE.Group();
+    const img = new Image(); img.src = url;
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      std({ map: tex(url), transparent: true, alphaTest: 0.42, roughness: 0.95, side: THREE.DoubleSide, color: opts.tint || 0xffffff })
+    );
+    m.castShadow = true; m.receiveShadow = true;
+    g.add(m);
+    const setSize = () => {
+      const ar = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+      m.scale.set(h * ar, h, 1);
+      m.position.y = h / 2;
+    };
+    if (img.complete) setSize(); else img.onload = setSize;
+    g.position.set(x, 0, z);
+    g.userData.sway = R() * 6.28;
+    root.add(g);
+    api.props.push(g);
+    return g;
+  }
+  billboard(A + 'palm.webp', 7.0, 5.5, -4.2);
+  billboard(A + 'palm.webp', 6.2, -5.5, -3.4);
+  billboard(A + 'tree.webp', 5.2, -4.9, 5.2);
+  billboard(A + 'tree.webp', 4.6, 5.1, 5.6);
+  billboard(A + 'tree.webp', 4.6, 5.3, 2.3);
+
+  // distant tree line so the top of the frame is not bare lawn
+  billboard(A + 'tree.webp', 6.4, -3.0, -10.5);
+  billboard(A + 'tree.webp', 5.6, 1.6, -11.2);
+  billboard(A + 'palm.webp', 8.0, 4.6, -10.0);
+  billboard(A + 'tree.webp', 5.0, -6.4, -9.4);
+
+  // ---------------- crop plots ----------------
+  const cropMats = {};
+  for (const k of Object.keys(CROP_IMG)) {
+    cropMats[k] = std({ map: tex(CROP_IMG[k]), transparent: true, alphaTest: 0.4, roughness: 0.92, side: THREE.DoubleSide, color: 0xffffff });
+  }
+  function cropGeometry(aspect) {
+    const pos = [], uv = [], idx = [], nrm = [];
+    const w = 0.86, h = 0.86 * aspect;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      const cx = (c - 1) * 0.82, cz = (r - 1) * 0.82;
+      const yaw = (R() - 0.5) * 0.5;
+      const ca = Math.cos(yaw), sa = Math.sin(yaw);
+      const base = pos.length / 3;
+      const quad = [[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]];
+      const uvs = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      for (let i = 0; i < 4; i++) {
+        const [qx, qy] = quad[i];
+        pos.push(cx + qx * ca, qy, cz + qx * sa);
+        nrm.push(0, 0, 1);
+        uv.push(uvs[i][0], uvs[i][1]);
+      }
+      idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    return g;
+  }
+  const geos = {};
+  for (const k of Object.keys(CROP_ASPECT)) geos[k] = cropGeometry(CROP_ASPECT[k]);
+
+  PLOTS.forEach((p, i) => {
+    const g = new THREE.Group();
+    g.position.set(p.x, 0, p.z);
+    root.add(g);
+    // tilled bed
+    const bed = box(2.35, 0.16, 2.35, soil, 0, 0.08, 0, 0, g);
+    bed.receiveShadow = true; bed.castShadow = false;
+    const holder = new THREE.Group();
+    holder.position.y = 0.16;
+    g.add(holder);
+    api.plots.push({ group: g, holder, index: i, mesh: null, crop: null });
+  });
+
+  // ---------------- animals ----------------
+  function animal(url, len, x, z, kind, poseUrl) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    const img = new Image(); img.src = url;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), std({
+      map: tex(url), transparent: true, alphaTest: 0.42, roughness: 0.92, side: THREE.DoubleSide,
+      color: 0xfff3e2, emissive: 0x2a1f14, emissiveMap: tex(url), emissiveIntensity: 0.35,
+    }));
+    m.castShadow = true; m.receiveShadow = true;
+    g.add(m);
+    const setSize = () => {
+      const ar = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+      m.scale.set(len, len / ar, 1);
+      m.position.y = len / ar / 2;
+      g.userData.h = len / ar;
+    };
+    if (img.complete) setSize(); else img.onload = setSize;
+    let poseMesh = null;
+    if (poseUrl) {
+      const pim = new Image();
+      pim.onload = () => {
+        poseMesh = new THREE.Mesh(m.geometry, std({ map: tex(poseUrl), transparent: true, alphaTest: 0.42, roughness: 0.92, side: THREE.DoubleSide, color: 0xfff3e2, emissive: 0x2a1f14, emissiveMap: tex(poseUrl), emissiveIntensity: 0.35 }));
+        poseMesh.castShadow = true; poseMesh.receiveShadow = true;
+        poseMesh.scale.copy(m.scale); poseMesh.position.copy(m.position);
+        poseMesh.visible = false;
+        g.add(poseMesh);
+      };
+      pim.src = poseUrl;
+    }
+    // contact shadow
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(len * 1.15, len * 0.8),
+      new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.5 }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; g.add(sh);
+    root.add(g);
+    const a = { group: g, mesh: m, kind, phase: R() * 6.28, home: new THREE.Vector3(x, 0, z), t: R() * 10, target: new THREE.Vector3(x, 0, z),
+      get pose() { return poseMesh; } };
+    api.animals.push(a);
+    return a;
+  }
+  animal(A + 'cow.webp', 1.95, 2.62, 1.05, 'cow', A + 'cow-graze.webp');
+  animal(A + 'hen.webp', 0.68, 2.35, 3.35, 'hen', A + 'hen-peck.webp');
+  animal(A + 'hen.webp', 0.64, 2.7, 4.15, 'hen', A + 'hen-peck.webp');
+  animal(A + 'hen.webp', 0.62, 2.2, 4.6, 'hen', A + 'hen-peck.webp');
+
+  // a scatter of stones and grass tufts to break up the lawn
+  if (window.__hasTuft) {
+  for (let i = 0; i < 54; i++) {
+    const x = (R() - 0.5) * 15, z = (R() - 0.5) * 15 + 2.2;
+    if (Math.abs(x) < 3.1 && z > -2.4 && z < 7.2) continue;
+    if (Math.abs(x) > 2.4 && x > 0 && z > -3 && z < 5.2) continue;
+    const b = billboard(A + 'tuft.webp', 0.34 + R() * 0.3, x, z);
+    b.userData.sway = R() * 6.28;
+  }
+  }
+
+
+  api.geos = geos;
+  api.cropMats = cropMats;
+  return api;
+}
