@@ -1,5 +1,6 @@
 // Game state, economy and persistence. No rendering here.
 
+export const CAP_DEFAULT = 240;
 export const CROPS = {
   wheat:  { ar: 'قمح',   cost: 12, sell: 26, ms: 90_000,  yield: 3, xp: 8 },
   corn:   { ar: 'ذرة',   cost: 22, sell: 46, ms: 180_000, yield: 3, xp: 12 },
@@ -18,16 +19,22 @@ const HEN_MS = 55_000;
 const COW_MS = 120_000;
 const SAVE_KEY = 'mazraa_saeeda_v1';
 
+const CAP = 240;
+
 function fresh() {
   const now = Date.now();
+  const stations = [];
+  for (let i = 1; i <= 6; i++) stations.push({ id: 'plot-' + i, kind: 'plot', crop: null, t0: 0, dur: 0, watered: false });
+  [15, 32, 46].forEach((d, i) => stations.push({ id: 'hen-' + (i + 1), kind: 'hen', t0: now + d * 1000 - HEN_MS, dur: HEN_MS }));
+  stations.push({ id: 'cow-1', kind: 'cow', t0: now + 25_000 - COW_MS, dur: COW_MS });
   return {
+    v: 2,
     coins: 340,
     xp: 0,
     level: 1,
-    plots: Array.from({ length: 6 }, () => ({ crop: null, t0: 0, dur: 0, watered: false })),
-    hens: [{ readyAt: now + 15_000 }, { readyAt: now + 32_000 }, { readyAt: now + 46_000 }],
-    cow: { readyAt: now + 25_000 },
+    stations,
     inv: { wheat: 0, corn: 0, tomato: 0, egg: 0, milk: 0 },
+    cap: CAP,
     stats: { harvested: 0, collected: 0, sold: 0, planted: 0 },
     quests: [
       { id: 'harvest', ar: 'احصد 6 محصول', goal: 6, get: (s) => s.stats.harvested, reward: 70, claimed: false },
@@ -49,9 +56,34 @@ export class Game {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       const s = JSON.parse(raw);
-      if (!s || !Array.isArray(s.plots) || s.plots.length !== 6) return null;
+      if (!s || typeof s !== 'object') return null;
       const base = fresh();
-      return Object.assign(base, s, { inv: Object.assign(base.inv, s.inv || {}), stats: Object.assign(base.stats, s.stats || {}) });
+      const baseQuests = base.quests;
+      const out = Object.assign(base, s, {
+        inv: Object.assign({}, base.inv, s.inv || {}),
+        stats: Object.assign({}, base.stats, s.stats || {}),
+        cap: s.cap || CAP,
+      });
+      // quests keep their live getters; only the claimed flag comes from the save
+      out.quests = baseQuests.map((bq) => {
+        const sq = Array.isArray(s.quests) ? s.quests.find((x) => x && x.id === bq.id) : null;
+        return sq ? Object.assign({}, bq, { claimed: !!sq.claimed }) : bq;
+      });
+      if (!Array.isArray(s.stations)) {
+        // migrate a v1 save: plots[], hens[], cow
+        const st = [];
+        const plots = Array.isArray(s.plots) ? s.plots.slice(0, 6) : [];
+        for (let i = 0; i < 6; i++) {
+          const p = plots[i] || {};
+          st.push({ id: 'plot-' + (i + 1), kind: 'plot', crop: p.crop || null, t0: p.t0 || 0, dur: p.dur || 0, watered: !!p.watered });
+        }
+        (Array.isArray(s.hens) ? s.hens : []).forEach((h, i) => st.push({ id: 'hen-' + (i + 1), kind: 'hen', t0: (h && h.readyAt ? h.readyAt : Date.now()) - HEN_MS, dur: HEN_MS }));
+        if (s.cow) st.push({ id: 'cow-1', kind: 'cow', t0: (s.cow.readyAt || Date.now()) - COW_MS, dur: COW_MS });
+        out.stations = st;
+      }
+      delete out.plots; delete out.hens; delete out.cow;
+      out.v = 2;
+      return out;
     } catch (e) { return null; }
   }
 
@@ -62,9 +94,16 @@ export class Game {
 
   get now() { return Date.now(); }
 
+  // ---- stations (plots and animals share one list) ----
+  station(id) { return this.s.stations.find((x) => x.id === id) || null; }
+  stationsOf(kind) { return this.s.stations.filter((x) => x.kind === kind); }
+  plotIds() { return this.stationsOf('plot').map((x) => x.id); }
+  animalIds() { return this.s.stations.filter((x) => x.kind === 'hen' || x.kind === 'cow').map((x) => x.id); }
+
   // ---- plots ----
-  plotStatus(i) {
-    const p = this.s.plots[i];
+  plotStatus(id) {
+    const p = this.station(id);
+    if (!p || p.kind !== 'plot') return { kind: 'none' };
     if (!p.crop) return { kind: 'empty' };
     const end = p.t0 + p.dur;
     const left = end - this.now;
@@ -72,17 +111,17 @@ export class Game {
     return { kind: 'growing', crop: p.crop, left, needsWater: !p.watered, prog: Math.min(1, (this.now - p.t0) / p.dur) };
   }
 
-  growth(i) {
-    const p = this.s.plots[i];
-    if (!p.crop) return 0;
+  growth(id) {
+    const p = this.station(id);
+    if (!p || !p.crop) return 0;
     const t = (this.now - p.t0) / p.dur;
     return Math.max(0.28, Math.min(1, t));
   }
 
-  plant(i, key) {
-    const p = this.s.plots[i];
+  plant(id, key) {
+    const p = this.station(id);
     const c = CROPS[key];
-    if (!p || p.crop || !c || this.s.coins < c.cost) return false;
+    if (!p || p.kind !== 'plot' || p.crop || !c || this.s.coins < c.cost) return false;
     this.s.coins -= c.cost;
     p.crop = key; p.t0 = this.now; p.dur = c.ms; p.watered = false;
     this.s.stats.planted++;
@@ -91,51 +130,59 @@ export class Game {
     return true;
   }
 
-  water(i) {
-    const p = this.s.plots[i];
-    if (!p || !p.crop || p.watered) return false;
-    const end = p.t0 + p.dur;
-    const left = end - this.now;
+  water(id) {
+    const p = this.station(id);
+    if (!p || p.kind !== 'plot' || !p.crop || p.watered) return false;
+    const left = (p.t0 + p.dur) - this.now;
     if (left <= 0) return false;
-    p.dur = (this.now - p.t0) + left * 0.55; // watering knocks 45% off what is left
+    p.dur = (this.now - p.t0) + left * 0.55;
     p.watered = true;
     this.save();
     return true;
   }
 
-  harvest(i) {
-    const st = this.plotStatus(i);
+  harvest(id) {
+    const st = this.plotStatus(id);
     if (st.kind !== 'ripe') return null;
     const c = CROPS[st.crop];
-    const qty = c.yield;
-    this.s.inv[st.crop] = (this.s.inv[st.crop] || 0) + qty;
-    this.s.plots[i] = { crop: null, t0: 0, dur: 0, watered: false };
+    const put = this.addItem(st.crop, c.yield);
+    if (put <= 0) return null; // barn is full
+    const p = this.station(id);
+    p.crop = null; p.t0 = 0; p.dur = 0; p.watered = false;
     this.s.stats.harvested++;
     this.addXp(c.xp);
     this.save();
-    return { crop: st.crop, qty };
+    return { crop: st.crop, qty: put, lost: c.yield - put };
   }
 
   // ---- animals ----
-  henReady(i) { return this.s.hens[i] && this.now >= this.s.hens[i].readyAt; }
-  collectHen(i) {
-    if (!this.henReady(i)) return false;
-    this.s.hens[i].readyAt = this.now + HEN_MS;
-    this.s.inv.egg = (this.s.inv.egg || 0) + 1;
-    this.s.stats.collected++;
-    this.addXp(5);
-    this.save();
-    return true;
+  animalReady(id) {
+    const a = this.station(id);
+    return !!a && this.now >= a.t0 + a.dur;
   }
-  cowReady() { return this.now >= this.s.cow.readyAt; }
-  collectCow() {
-    if (!this.cowReady()) return false;
-    this.s.cow.readyAt = this.now + COW_MS;
-    this.s.inv.milk = (this.s.inv.milk || 0) + 2;
+
+  collectAnimal(id) {
+    const a = this.station(id);
+    if (!a || !this.animalReady(id)) return null;
+    const cow = a.kind === 'cow';
+    const item = cow ? 'milk' : 'egg';
+    const qty = cow ? 2 : 1;
+    const put = this.addItem(item, qty);
+    if (put <= 0) return null; // barn is full
+    a.t0 = this.now; a.dur = cow ? COW_MS : HEN_MS;
     this.s.stats.collected++;
-    this.addXp(9);
+    this.addXp(cow ? 9 : 5);
     this.save();
-    return true;
+    return { item, qty: put };
+  }
+
+  // ---- barn ----
+  used() { return Object.keys(this.s.inv).reduce((n, k) => n + (this.s.inv[k] || 0), 0); }
+  free() { return Math.max(0, (this.s.cap || CAP) - this.used()); }
+  addItem(key, n) {
+    const put = Math.min(n, this.free());
+    if (put > 0) this.s.inv[key] = (this.s.inv[key] || 0) + put;
+    return put;
   }
 
   // ---- economy ----

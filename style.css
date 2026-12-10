@@ -13,11 +13,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;
 /* ---------- top bar ---------- */
 #top{position:fixed;top:0;right:0;left:0;display:flex;align-items:center;gap:10px;
   padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;pointer-events:none;z-index:6}
-.coin{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 10px;border-radius:999px;
+.coin,.basket{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 10px;border-radius:999px;
   background:linear-gradient(180deg,rgba(38,23,12,.92),rgba(20,12,6,.92));
   border:1px solid var(--line);box-shadow:0 3px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,220,150,.14)}
-.coin svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
-.coin span{font-weight:700;font-size:16px;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+.coin svg,.basket svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.coin span,.basket span{font-weight:700;font-size:16px;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+.basket{margin-right:8px}
 .lvl{display:flex;align-items:center;gap:8px;flex:1}
 .badge{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;
   background:radial-gradient(circle at 35% 30%,#f6d98a,#c9922f 70%,#8a5a12);
@@ -116,3 +117,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;
   background:linear-gradient(180deg,#f7d98d,#d9a53c 70%,#b07c22);
   box-shadow:0 8px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.5)}
 #start button:active{transform:scale(.96)}
+
+/* ---------- mute ---------- */
+.mute{pointer-events:auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;padding:0;
+  background:linear-gradient(180deg,rgba(38,23,12,.92),rgba(20,12,6,.92));border:1px solid var(--line);
+  box-shadow:0 3px 10px rgba(0,0,0,.45)}
+.mute svg{width:20px;height:20px}
+.mute .off{display:none}
+.mute.off-state .on{display:none}
+.mute.off-state .off{display:block}
+#waterchip.dry{opacity:.6}

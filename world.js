@@ -1,7 +1,7 @@
-import * as THREE from './three.module.min.js';
-import { tex, normalFrom, blobShadow, maskCanvas, canvasTex, mulberry32 } from './util.js';
+import * as THREE from './2-three.module.min.js';
+import { tex, normalFrom, blobShadow, maskCanvas, canvasTex, mulberry32 } from './7-util.js';
 
-const A = './';
+const A = '';
 const R = mulberry32(20261210);
 
 export const PLOTS = [
@@ -10,7 +10,7 @@ export const PLOTS = [
   { x: -1.35, z: 5.4 },  { x: 1.35, z: 5.4 },
 ];
 
-const CROP_IMG = { wheat: A + 'wheat.webp', corn: A + 'corn.webp', tomato: A + 'tomato.webp' };
+const CROP_IMG = { wheat: A + '23-wheat.webp', corn: A + '13-corn.webp', tomato: A + '21-tomato.webp' };
 const CROP_ASPECT = { wheat: 540 / 360, corn: 540 / 360, tomato: 1 };
 
 function std(o) { return new THREE.MeshStandardMaterial(o); }
@@ -21,14 +21,14 @@ export function buildWorld(scene) {
   const api = { root, plots: [], animals: [], props: [], sky: null };
 
   // ---------------- materials ----------------
-  const grassMap = tex(A + 'grass.webp', { rx: 17, ry: 17 });
-  const grass = std({ map: grassMap, normalMap: normalFrom(A + 'grass.webp', 1.1), normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.97, color: 0xf2f0e6 });
-  const dirt = std({ map: tex(A + 'dirt.webp', { rx: 6, ry: 6 }), normalMap: normalFrom(A + 'dirt.webp', 1.4), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.98 });
-  const soil = std({ map: tex(A + 'dirt.webp', { rx: 6, ry: 6 }), normalMap: normalFrom(A + 'dirt.webp', 1.8), normalScale: new THREE.Vector2(1, 1), roughness: 1, color: 0xa9825c });
-  const wood = std({ map: tex(A + 'wood.webp', { rx: 2, ry: 1 }), normalMap: normalFrom(A + 'wood.webp', 1.2), roughness: 0.88 });
-  const woodDark = std({ map: tex(A + 'wood.webp', { rx: 1, ry: 1 }), normalMap: normalFrom(A + 'wood.webp', 1.2), roughness: 0.9, color: 0x9a7550 });
-  const tiles = std({ map: tex(A + 'tiles.webp', { rx: 3, ry: 2 }), normalMap: normalFrom(A + 'tiles.webp', 1.5), roughness: 0.82 });
-  const stone = std({ map: tex(A + 'stone.webp', { rx: 2, ry: 1 }), normalMap: normalFrom(A + 'stone.webp', 1.4), roughness: 0.93 });
+  const grassMap = tex(A + '16-grass.webp', { rx: 9, ry: 9 });
+  const grass = std({ map: grassMap, normalMap: normalFrom(A + '16-grass.webp', 1.1), normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.97, color: 0xf2f0e6 });
+  const dirt = std({ map: tex(A + '15-dirt.webp', { rx: 6, ry: 6 }), normalMap: normalFrom(A + '15-dirt.webp', 1.4), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.98 });
+  const soil = std({ map: tex(A + '15-dirt.webp', { rx: 6, ry: 6 }), normalMap: normalFrom(A + '15-dirt.webp', 1.8), normalScale: new THREE.Vector2(1, 1), roughness: 1, color: 0xa9825c });
+  const wood = std({ map: tex(A + '24-wood.webp', { rx: 2, ry: 1 }), normalMap: normalFrom(A + '24-wood.webp', 1.2), roughness: 0.88 });
+  const woodDark = std({ map: tex(A + '24-wood.webp', { rx: 1, ry: 1 }), normalMap: normalFrom(A + '24-wood.webp', 1.2), roughness: 0.9, color: 0x9a7550 });
+  const tiles = std({ map: tex(A + '20-tiles.webp', { rx: 3, ry: 2 }), normalMap: normalFrom(A + '20-tiles.webp', 1.5), roughness: 0.82 });
+  const stone = std({ map: tex(A + '19-stone.webp', { rx: 2, ry: 1 }), normalMap: normalFrom(A + '19-stone.webp', 1.4), roughness: 0.93 });
   const straw = std({ color: 0xd9b972, roughness: 1 });
   const iron = std({ color: 0x4a4640, roughness: 0.62, metalness: 0.55 });
   const glassMat = std({ color: 0x2b2a24, roughness: 0.28, metalness: 0.2 });
@@ -78,7 +78,7 @@ export function buildWorld(scene) {
 
   const decal = new THREE.Mesh(
     new THREE.PlaneGeometry(SPAN, SPAN),
-    std({ map: tex(A + 'dirt.webp', { rx: 13, ry: 13 }), alphaMap: canvasTex(pathMask, { srgb: false }), transparent: true, roughness: 0.97, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+    std({ map: tex(A + '15-dirt.webp', { rx: 13, ry: 13 }), alphaMap: canvasTex(pathMask, { srgb: false }), transparent: true, roughness: 0.97, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
   );
   decal.rotation.x = -Math.PI / 2;
   decal.position.set(CX, 0.012, CZ);
@@ -190,12 +190,20 @@ export function buildWorld(scene) {
   wb.position.y = 0.5; wb.castShadow = wb.receiveShadow = true; well.add(wb);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.09, 8, 22), stone);
   rim.rotation.x = Math.PI / 2; rim.position.y = 1.0; rim.castShadow = true; well.add(rim);
-  const water = new THREE.Mesh(new THREE.CircleGeometry(0.82, 20), std({ color: 0x1d3a44, roughness: 0.12, metalness: 0.5 }));
+  const water = new THREE.Mesh(new THREE.CircleGeometry(0.82, 24), std({ color: 0x2f9fdd, roughness: 0.06, metalness: 0.28, emissive: 0x0d3550, emissiveIntensity: 0.5 }));
   water.rotation.x = -Math.PI / 2; water.position.y = 0.72; well.add(water);
   for (const sx of [-1, 1]) box(0.12, 1.5, 0.12, woodDark, sx * 0.72, 1.75, 0, 0, well);
   const wr = box(1.7, 0.1, 1.3, tiles, 0, 2.5, 0, 0, well); wr.rotation.x = 0;
   box(1.55, 0.09, 0.09, woodDark, 0, 2.2, 0, 0, well);
-  cyl(0.16, 0.13, 0.26, woodDark, 0, 1.72, 0.02, 10, well);
+  const bucket = cyl(0.17, 0.13, 0.28, woodDark, 0, 1.62, 0.02, 12, well);
+  const bucketWater = new THREE.Mesh(new THREE.CircleGeometry(0.145, 16),
+    std({ color: 0x3aa8e6, roughness: 0.05, metalness: 0.3, emissive: 0x14507a, emissiveIntensity: 0.7 }));
+  bucketWater.rotation.x = -Math.PI / 2; bucketWater.position.y = 0.115; bucketWater.visible = false;
+  bucket.add(bucketWater);
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), std({ color: 0x8a7346, roughness: 1 }));
+  rope.position.set(0, 2.05, 0.02); well.add(rope);
+  const ropeTop = 2.2;
+  api.well = { group: well, bucket, bucketWater, rope, ropeTop, top: 1.62, low: 0.30, tilt: 0 };
 
   // ---------------- fences ----------------
   const fenceMat = woodDark;
@@ -239,17 +247,17 @@ export function buildWorld(scene) {
     api.props.push(g);
     return g;
   }
-  billboard(A + 'palm.webp', 7.0, 5.5, -4.2);
-  billboard(A + 'palm.webp', 6.2, -5.5, -3.4);
-  billboard(A + 'tree.webp', 5.2, -4.9, 5.2);
-  billboard(A + 'tree.webp', 4.6, 5.1, 5.6);
-  billboard(A + 'tree.webp', 4.6, 5.3, 2.3);
+  billboard(A + '18-palm.webp', 7.0, 5.5, -4.2);
+  billboard(A + '18-palm.webp', 6.2, -5.5, -3.4);
+  billboard(A + '22-tree.webp', 5.2, -4.9, 5.2);
+  billboard(A + '22-tree.webp', 4.6, 5.1, 5.6);
+  billboard(A + '22-tree.webp', 4.6, 5.3, 2.3);
 
   // distant tree line so the top of the frame is not bare lawn
-  billboard(A + 'tree.webp', 6.4, -3.0, -10.5);
-  billboard(A + 'tree.webp', 5.6, 1.6, -11.2);
-  billboard(A + 'palm.webp', 8.0, 4.6, -10.0);
-  billboard(A + 'tree.webp', 5.0, -6.4, -9.4);
+  billboard(A + '22-tree.webp', 6.4, -3.0, -10.5);
+  billboard(A + '22-tree.webp', 5.6, 1.6, -11.2);
+  billboard(A + '18-palm.webp', 8.0, 4.6, -10.0);
+  billboard(A + '22-tree.webp', 5.0, -6.4, -9.4);
 
   // ---------------- crop plots ----------------
   const cropMats = {};
@@ -289,16 +297,19 @@ export function buildWorld(scene) {
     g.position.set(p.x, 0, p.z);
     root.add(g);
     // tilled bed
-    const bed = box(2.35, 0.16, 2.35, soil, 0, 0.08, 0, 0, g);
+    const bed = box(2.35, 0.045, 2.35, soil, 0, 0.0225, 0, 0, g);
     bed.receiveShadow = true; bed.castShadow = false;
     const holder = new THREE.Group();
-    holder.position.y = 0.16;
+    holder.position.y = 0.045;
     g.add(holder);
-    api.plots.push({ group: g, holder, index: i, mesh: null, crop: null });
+    const wet = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3),
+      new THREE.MeshStandardMaterial({ color: 0x3a2410, transparent: true, opacity: 0, roughness: 0.28, metalness: 0.12, depthWrite: false }));
+    wet.rotation.x = -Math.PI / 2; wet.position.y = 0.05; g.add(wet);
+    api.plots.push({ group: g, holder, index: i, id: 'plot-' + (i + 1), mesh: null, crop: null, wet });
   });
 
   // ---------------- animals ----------------
-  function animal(url, len, x, z, kind, poseUrl) {
+  function animal(url, len, x, z, kind, poseUrl, id) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     const img = new Image(); img.src = url;
@@ -332,28 +343,129 @@ export function buildWorld(scene) {
       new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.5 }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; g.add(sh);
     root.add(g);
-    const a = { group: g, mesh: m, kind, phase: R() * 6.28, home: new THREE.Vector3(x, 0, z), t: R() * 10, target: new THREE.Vector3(x, 0, z),
+    const a = { group: g, mesh: m, kind, id, phase: R() * 6.28, home: new THREE.Vector3(x, 0, z), t: R() * 10, target: new THREE.Vector3(x, 0, z),
       get pose() { return poseMesh; } };
     api.animals.push(a);
     return a;
   }
-  animal(A + 'cow.webp', 1.95, 2.62, 1.05, 'cow', A + 'cow-graze.webp');
-  animal(A + 'hen.webp', 0.68, 2.35, 3.35, 'hen', A + 'hen-peck.webp');
-  animal(A + 'hen.webp', 0.64, 2.7, 4.15, 'hen', A + 'hen-peck.webp');
-  animal(A + 'hen.webp', 0.62, 2.2, 4.6, 'hen', A + 'hen-peck.webp');
+  // two-part cow: body plus a head on its own hinge at the shoulder
+  function cowSplit(bodyUrl, headUrl, len, x, z) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    const geo = new THREE.PlaneGeometry(1, 1);
+    const mk = (u) => {
+      const t = tex(u);
+      return new THREE.Mesh(geo, std({ map: t, transparent: true, alphaTest: 0.42, roughness: 0.92, side: THREE.DoubleSide, color: 0xfff3e2, emissive: 0x2a1f14, emissiveMap: t, emissiveIntensity: 0.35 }));
+    };
+    const bodyM = mk(bodyUrl); bodyM.castShadow = true; bodyM.receiveShadow = true; g.add(bodyM);
+    const headM = mk(headUrl); headM.castShadow = false; headM.receiveShadow = true;
+    const pivot = new THREE.Group(); g.add(pivot); pivot.add(headM);
+    const img = new Image();
+    const setSize = () => {
+      const ar = (img.naturalWidth || 560) / (img.naturalHeight || 425);
+      const L = len, Hh = len / ar;
+      bodyM.scale.set(L, Hh, 1); bodyM.position.set(0, Hh / 2, 0);
+      headM.scale.set(L, Hh, 1);
+      const px = (200 / 560 - 0.5) * L, py = (0.5 - 268 / 425) * Hh;
+      pivot.position.set(px, Hh / 2 + py, 0);
+      headM.position.set(-px, -py, 0.006);
+      g.userData.h = Hh;
+    };
+    img.onload = setSize; img.src = bodyUrl;
+    if (img.complete) setSize();
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(len * 1.15, len * 0.8),
+      new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.5 }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; g.add(sh);
+    root.add(g);
+    const a = { group: g, mesh: bodyM, head: pivot, kind: 'cow', id: 'cow-1', phase: R() * 6.28, home: new THREE.Vector3(x, 0, z),
+      t: R() * 10, target: new THREE.Vector3(x, 0, z), graze: 0, pose: null };
+    api.animals.push(a);
+    return a;
+  }
+  cowSplit(A + '25-cow-body.webp', A + '26-cow-head.webp', 1.95, 2.62, 1.05);
+  animal(A + '17-hen.webp', 0.68, 2.35, 3.35, 'hen', null, 'hen-1');
+  animal(A + '17-hen.webp', 0.64, 2.7, 4.15, 'hen', null, 'hen-2');
+  animal(A + '17-hen.webp', 0.62, 2.2, 4.6, 'hen', null, 'hen-3');
+
+  // ---------------- eggs and the wicker basket ----------------
+  const eggMat = std({ color: 0xf7f0e2, roughness: 0.62, metalness: 0 });
+  const eggGeo = new THREE.SphereGeometry(0.17, 16, 14);
+  const eggHitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  function makeEgg() {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(eggGeo, eggMat);
+    m.scale.set(1, 1.3, 1); m.position.y = 0.17 * 1.3;
+    m.castShadow = true; m.receiveShadow = true; g.add(m);
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), eggHitMat);
+    hit.position.y = 0.22; g.add(hit);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.26),
+      new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.45 }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
+    return g;
+  }
+  const basketG = new THREE.Group();
+  basketG.position.set(3.35, 0, -0.35);
+  const bBody = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.34, 16, 1, true), wood);
+  bBody.position.y = 0.17; bBody.castShadow = true; bBody.receiveShadow = true; basketG.add(bBody);
+  const bFloor = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.03, 16), woodDark);
+  bFloor.position.y = 0.015; basketG.add(bFloor);
+  const bRim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.032, 8, 20), woodDark);
+  bRim.rotation.x = Math.PI / 2; bRim.position.y = 0.34; bRim.castShadow = true; basketG.add(bRim);
+  const bSh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.8),
+    new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.42 }));
+  bSh.rotation.x = -Math.PI / 2; bSh.position.y = 0.02; basketG.add(bSh);
+  root.add(basketG);
+  // ---------------- the goods cart ----------------
+  const cartG = new THREE.Group();
+  cartG.visible = false;
+  box(1.9, 0.16, 1.1, wood, 0, 0.62, 0, 0, cartG);
+  box(1.9, 0.44, 0.09, woodDark, 0, 0.9, 0.5, 0, cartG);
+  box(1.9, 0.44, 0.09, woodDark, 0, 0.9, -0.5, 0, cartG);
+  box(0.09, 0.44, 1.1, woodDark, 0.95, 0.9, 0, 0, cartG);
+  box(1.0, 0.09, 0.09, woodDark, 1.5, 0.56, 0.3, 0, cartG);
+  box(1.0, 0.09, 0.09, woodDark, 1.5, 0.56, -0.3, 0, cartG);
+  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.15, 16);
+  const wheelMat = std({ color: 0x3a2a1b, roughness: 0.88 });
+  const wheels = [];
+  [[-0.62, 0.52], [-0.62, -0.52], [0.62, 0.52], [0.62, -0.52]].forEach(([wx, wz]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx, 0.42, wz);
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.rotation.x = Math.PI / 2;
+    w.castShadow = true; w.receiveShadow = true;
+    pivot.add(w);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.17, 10), iron);
+    hub.rotation.x = Math.PI / 2; pivot.add(hub);
+    cartG.add(pivot); wheels.push(pivot);
+  });
+  const cartSh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.7),
+    new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.5 }));
+  cartSh.rotation.x = -Math.PI / 2; cartSh.position.y = 0.03; cartG.add(cartSh);
+  root.add(cartG);
+  api.cart = { group: cartG, wheels };
+
+  api.makeEgg = makeEgg;
+  api.basket = basketG;
 
   // a scatter of stones and grass tufts to break up the lawn
-  if (window.__hasTuft) {
-  for (let i = 0; i < 54; i++) {
-    const x = (R() - 0.5) * 15, z = (R() - 0.5) * 15 + 2.2;
-    if (Math.abs(x) < 3.1 && z > -2.4 && z < 7.2) continue;
+  for (let i = 0; i < 110; i++) {
+    const x = (R() - 0.5) * 24, z = (R() - 0.5) * 22 + 2.5;
+    if (Math.abs(x) < 3.1 && z > -2.4 && z < 7.4) continue;
     if (Math.abs(x) > 2.4 && x > 0 && z > -3 && z < 5.2) continue;
-    const b = billboard(A + 'tuft.webp', 0.34 + R() * 0.3, x, z);
+    const b = billboard(A + '27-tuft.webp', 0.3 + R() * 0.32, x, z);
     b.userData.sway = R() * 6.28;
   }
+  // the near lawn in front of the fence, so the bottom of the frame is not bare
+  for (let i = 0; i < 90; i++) {
+    const x = (R() - 0.5) * 30, z = 7.6 + R() * 7.5;
+    const b = billboard(A + '27-tuft.webp', 0.55 + R() * 0.5, x, z);
+    b.userData.sway = R() * 6.28;
   }
 
 
+  api.stations = {};
+  api.plots.forEach((pl) => { api.stations[pl.id] = pl; });
+  api.animals.forEach((an) => { api.stations[an.id] = an; });
   api.geos = geos;
   api.cropMats = cropMats;
   return api;
