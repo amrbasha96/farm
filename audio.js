@@ -4,21 +4,21 @@
 
 const KEY = 'mazraa.muted';
 const FILES = {
-  music: ['./music.ogg', 0.34],
-  rooster: ['./sfx-rooster.ogg', 0.40],
-  cow: ['./sfx-cow.ogg', 0.38],
-  harvest: ['./sfx-harvest.ogg', 0.46],
-  egg: ['./sfx-egg.ogg', 0.42],
-  fill: ['./sfx-water-fill.ogg', 0.42],
-  pour: ['./sfx-water-pour.ogg', 0.46],
-  milk: ['./sfx-milk.ogg', 0.52],
+  music: ['./music.ogg', 0.11],
+  rooster: ['./sfx-rooster.ogg', 0.72],
+  cow: ['./sfx-cow.ogg', 0.68],
+  harvest: ['./sfx-harvest.ogg', 0.74],
+  egg: ['./sfx-egg.ogg', 0.70],
+  fill: ['./sfx-water-fill.ogg', 0.70],
+  pour: ['./sfx-water-pour.ogg', 0.74],
+  milk: ['./sfx-milk.ogg', 0.78],
 };
 
 const MKEY = 'mazraa.music';
 let stored = false, musicStored = false;
 try {
   stored = localStorage.getItem(KEY) === '1';
-  musicStored = localStorage.getItem(MKEY) === '1'; // music is off unless he turned it on
+  musicStored = localStorage.getItem(MKEY) !== '0'; // on unless he turned it off
 } catch (e) {}
 
 export const Audio = {
@@ -43,7 +43,7 @@ export const Audio = {
       this.master.gain.value = this.muted ? 0 : 0.85;
       this.master.connect(this.ctx.destination);
       this.musicGain = this.ctx.createGain();
-      this.musicGain.gain.value = 1;
+      this.musicGain.gain.value = 0.55;
       this.musicGain.connect(this.master);
     } catch (e) {
       this.ctx = null;
