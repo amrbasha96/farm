@@ -1,4 +1,4 @@
-const CACHE = 'mazraa-v6';
+const CACHE = 'mazraa-v7';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './main.js', './world.js', './game.js', './util.js', './audio.js',
