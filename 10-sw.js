@@ -1,6 +1,6 @@
-const CACHE = 'mazraa-v4';
+const CACHE = 'mazraa-v5';
 const ASSETS = [
-  './', './1-index.html', './3-style.css', './9-manifest.webmanifest',
+  './', './index.html', './1-index.html', './3-style.css', './9-manifest.webmanifest',
   './4-main.js', './5-world.js', './6-game.js', './7-util.js', './8-audio.js',
   './2-three.module.min.js',
   './16-grass.webp', './15-dirt.webp', './24-wood.webp', './20-tiles.webp',
@@ -26,5 +26,5 @@ self.addEventListener('fetch', (e) => {
     const copy = res.clone();
     caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
     return res;
-  }).catch(() => caches.match('./1-index.html'))));
+  }).catch(() => caches.match('./index.html'))));
 });

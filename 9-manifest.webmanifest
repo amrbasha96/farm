@@ -4,7 +4,7 @@
   "description": "مزرعتك في جيبك",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./1-index.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "portrait",
