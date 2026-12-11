@@ -4,7 +4,9 @@
 
 const KEY = 'mazraa.muted';
 const FILES = {
-  music: ['./music.ogg', 0.11],
+  music1: ['./music1.mp3', 0.11],
+  music2: ['./music2.mp3', 0.11],
+  music3: ['./music3.mp3', 0.11],
   rooster: ['./sfx-rooster.ogg', 0.72],
   cow: ['./sfx-cow.ogg', 0.68],
   harvest: ['./sfx-harvest.ogg', 0.74],
@@ -26,6 +28,7 @@ export const Audio = {
   master: null,
   musicGain: null,
   musicSrc: null,
+  musicLast: '',
   buf: {},
   muted: stored,
   musicOn: musicStored,
@@ -50,8 +53,8 @@ export const Audio = {
       return;
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-    // the music track is only fetched if he turns it on; the effects always are
-    for (const name of Object.keys(FILES)) if (name !== 'music' || this.musicOn) this.load(name);
+    // the music tracks are only fetched if he turns music on; the effects always are
+    for (const name of Object.keys(FILES)) if (name.indexOf('music') !== 0 || this.musicOn) this.load(name);
   },
 
   load(name) {
@@ -61,19 +64,35 @@ export const Audio = {
       .then((b) => new Promise((res, rej) => this.ctx.decodeAudioData(b, res, rej)))
       .then((audio) => {
         this.buf[name] = audio;
-        if (name === 'music') this.startMusic();
+        if (name.indexOf('music') === 0) this.startMusic();
       })
       .catch(() => { this.failed[name] = true; });
   },
 
   startMusic() {
-    if (!this.musicOn) return;
-    if (!this.ctx || !this.buf.music || this.musicSrc) return;
+    if (!this.musicOn || !this.ctx || this.musicSrc) return;
+    const keys = ['music1', 'music2', 'music3'].filter((k) => this.buf[k]);
+    if (!keys.length) return;
+    let k = keys[Math.floor(Math.random() * keys.length)];
+    if (keys.length > 1) { let g = 0; while (k === this.musicLast && g++ < 12) k = keys[Math.floor(Math.random() * keys.length)]; }
+    this.musicLast = k;
     const src = this.ctx.createBufferSource();
-    src.buffer = this.buf.music;
-    src.loop = true;
-    src.connect(this.musicGain);
-    try { src.start(0); this.musicSrc = src; } catch (e) {}
+    src.buffer = this.buf[k];
+    const g = this.ctx.createGain();
+    g.gain.value = 0;
+    src.connect(g);
+    g.connect(this.musicGain);
+    const t0 = this.ctx.currentTime, dur = src.buffer.duration;
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(1, t0 + 1.5);
+    g.gain.setValueAtTime(1, t0 + Math.max(1.6, dur - 2.0));
+    g.gain.linearRampToValueAtTime(0, t0 + dur - 0.05);
+    src.onended = () => {
+      if (this.musicSrc !== src) return;
+      this.musicSrc = null;
+      if (this.musicOn && !this.muted) this.startMusic();
+    };
+    try { src.start(t0); this.musicSrc = src; } catch (e) { this.musicSrc = null; }
   },
 
   play(name, opts = {}) {

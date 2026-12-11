@@ -1,4 +1,4 @@
-const CACHE = 'mazraa-v10';
+const CACHE = 'mazraa-v11';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './main.js', './world.js', './game.js', './util.js', './audio.js',
@@ -8,7 +8,7 @@ const ASSETS = [
   './corn.webp', './tomato.webp', './hen.webp', './tuft.webp',
   './cow-full.webp',
   './icon-192.png', './icon-512.png',
-  './music.ogg', './sfx-rooster.ogg', './sfx-cow.ogg',
+  './music1.mp3', './music2.mp3', './music3.mp3', './sfx-rooster.ogg', './sfx-cow.ogg',
   './sfx-harvest.ogg', './sfx-egg.ogg',
   './sfx-water-fill.ogg', './sfx-water-pour.ogg', './sfx-milk.ogg'
 ];
