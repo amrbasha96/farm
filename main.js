@@ -633,8 +633,8 @@ function animate() {
       a.mesh.rotation.z = moving ? Math.sin(t * 4.4 + a.phase) * 0.026 : Math.sin(t * 0.9 + a.phase) * 0.006;
       a.mesh.position.y = baseY + gait * 0.020 - peckAmt * 0.015;
       a.mesh.position.z = peckAmt * 0.045;
-    } else if (a.head) {
-      // cow: wander slowly, then stop and put its head down to graze
+    } else if (a.kind === 'cow') {
+      // cow: wander slowly, then stop and put her head down to graze
       if (a.t > 7 + a.phase) {
         a.t = 0;
         a.target.set(a.home.x + (Math.random() - 0.5) * 2.4, 0, a.home.z + (Math.random() - 0.5) * 1.9);
@@ -649,11 +649,13 @@ function animate() {
         else if (a.gs.on && a.gs.t > 8) { a.gs.on = false; a.gs.t = 0; }
       }
       a.graze += ((a.gs.on ? 1 : 0) - a.graze) * Math.min(1, dt * 2.6);
-      a.head.rotation.z = a.graze * 1.15;
       const step = Math.abs(Math.sin(t * 2.7 + a.phase));
-      a.group.position.y = moving ? step * 0.045 : 0;
-      a.group.rotation.z = moving ? Math.sin(t * 2.7 + a.phase) * 0.016 : 0;
-      a.mesh.rotation.z = 0;
+      a.group.position.y = moving ? step * 0.03 : 0;
+      a.group.rotation.z = moving ? Math.sin(t * 2.7 + a.phase) * 0.012 : 0;
+      // grazing: she dips her head and shifts her weight, no separate head piece
+      a.mesh.rotation.z = a.graze * 0.055;
+      a.mesh.position.y = (a.group.userData.h || 1.4) / 2 - a.graze * 0.06 + (moving ? step * 0.02 : 0);
+      a.mesh.rotation.x = a.graze * 0.10;
     } else {
       const breathe = 1 + Math.sin(t * 1.15 + a.phase) * 0.012;
       a.mesh.scale.y = (a.mesh.userData.by || a.mesh.scale.y) * breathe;

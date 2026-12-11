@@ -348,32 +348,22 @@ export function buildWorld(scene) {
     api.animals.push(a);
     return a;
   }
-  // two-part cow: body plus a head on its own hinge at the shoulder
-  function cowSplit(bodyUrl, headUrl, len, x, z) {
+  // one-piece cow: a single sprite, so no seam can open at the neck at any size
+  function cowWhole(url, len, x, z) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
-    const geo = new THREE.PlaneGeometry(1, 1);
-    const mk = (u) => {
-      const t = tex(u);
-      return new THREE.Mesh(geo, std({ map: t, transparent: true, alphaTest: 0.42, roughness: 0.92, side: THREE.DoubleSide, color: 0xfff3e2, emissive: 0x2a1f14, emissiveMap: t, emissiveIntensity: 0.35 }));
-    };
-    const bodyM = mk(bodyUrl); bodyM.castShadow = true; bodyM.receiveShadow = true; g.add(bodyM);
-    const headM = mk(headUrl); headM.castShadow = false; headM.receiveShadow = true;
-    const pivot = new THREE.Group(); g.add(pivot); pivot.add(headM);
+    const t = tex(url);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+      std({ map: t, transparent: true, alphaTest: 0.35, roughness: 0.92, side: THREE.DoubleSide, color: 0xfff3e2, emissive: 0x2a1f14, emissiveMap: t, emissiveIntensity: 0.35 }));
+    m.castShadow = true; m.receiveShadow = true; g.add(m);
     const img = new Image();
     const setSize = () => {
       const ar = (img.naturalWidth || 560) / (img.naturalHeight || 425);
       const L = len, Hh = len / ar;
-      bodyM.scale.set(L, Hh, 1); bodyM.position.set(0, Hh / 2, 0);
-      headM.scale.set(L, Hh, 1);
-      // body and head are two crops of the same 560x425 canvas, so the head must sit
-      // exactly where the canvas puts it; the hinge is the neck at (217, 262)
-      const px = (217 / 560 - 0.5) * L, py = (0.5 - 262 / 425) * Hh;
-      pivot.position.set(px, Hh / 2 + py, 0);
-      headM.position.set(-px, -py, 0.004);
+      m.scale.set(L, Hh, 1); m.position.set(0, Hh / 2, 0);
       g.userData.h = Hh;
     };
-    img.onload = setSize; img.src = bodyUrl;
+    img.onload = setSize; img.src = url;
     if (img.complete) setSize();
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(len * 1.15, len * 0.8),
       new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.5 }));
@@ -394,13 +384,13 @@ export function buildWorld(scene) {
     jar.visible = false;
     g.add(jar);
     root.add(g);
-    const a = { group: g, mesh: bodyM, head: pivot, kind: 'cow', id: 'cow-1', phase: R() * 6.28, home: new THREE.Vector3(x, 0, z),
+    const a = { group: g, mesh: m, kind: 'cow', id: 'cow-1', phase: R() * 6.28, home: new THREE.Vector3(x, 0, z),
       t: R() * 10, target: new THREE.Vector3(x, 0, z), graze: 0, pose: null,
       jar: { group: jar, milk: jarMilk } };
     api.animals.push(a);
     return a;
   }
-  cowSplit(A + 'cow-body.webp', A + 'cow-head.webp', 1.95, 2.62, 1.05);
+  cowWhole(A + 'cow-full.webp', 1.95, 2.62, 1.05);
   animal(A + 'hen.webp', 0.68, 2.35, 3.35, 'hen', null, 'hen-1');
   animal(A + 'hen.webp', 0.64, 2.7, 4.15, 'hen', null, 'hen-2');
   animal(A + 'hen.webp', 0.62, 2.2, 4.6, 'hen', null, 'hen-3');
