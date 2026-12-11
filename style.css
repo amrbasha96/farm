@@ -11,7 +11,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;
   background:radial-gradient(120% 80% at 50% 42%,rgba(0,0,0,0) 45%,rgba(20,10,4,.38) 100%)}
 
 /* ---------- top bar ---------- */
-#top{position:fixed;top:0;right:0;left:0;display:flex;align-items:center;gap:10px;
+#top{position:fixed;top:0;right:0;left:0;display:flex;align-items:center;gap:7px;
   padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;pointer-events:none;z-index:6}
 .coin,.basket{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 10px;border-radius:999px;
   background:linear-gradient(180deg,rgba(38,23,12,.92),rgba(20,12,6,.92));
@@ -19,15 +19,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;
 .coin svg,.basket svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 .coin span,.basket span{font-weight:700;font-size:16px;letter-spacing:.3px;font-variant-numeric:tabular-nums}
 .basket{margin-right:8px}
+/* the egg coop: a proper cage you can see the eggs inside, bigger than the coin chip */
+.cage{padding:4px 10px 4px 6px;gap:7px;border-color:rgba(232,182,76,.5)}
+.cage svg{width:36px;height:30px}
+.cage span{font-size:17.5px;font-weight:800;min-width:12px;text-align:center}
 .lvl{display:flex;align-items:center;gap:8px;flex:1}
 .badge{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;
   background:radial-gradient(circle at 35% 30%,#f6d98a,#c9922f 70%,#8a5a12);
   color:#2a1a10;border:1.5px solid rgba(255,236,180,.75);box-shadow:0 2px 8px rgba(0,0,0,.45)}
-.xp{position:relative;flex:1;height:12px;border-radius:999px;overflow:hidden;
+.xp{position:relative;flex:1;min-width:54px;height:12px;border-radius:999px;overflow:hidden;
   background:rgba(12,7,3,.75);border:1px solid rgba(232,182,76,.28)}
 .xp i{position:absolute;inset:0 auto 0 0;width:0%;border-radius:999px;
   background:linear-gradient(90deg,#8fce6a,#c8e07a);transition:width .35s ease}
-.xp em{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;font-style:normal;
+.xp em{position:absolute;inset:0;display:grid;place-items:center;font-size:8.5px;font-style:normal;
   font-weight:700;letter-spacing:.4px;color:#f7ecd2;text-shadow:0 1px 2px #000}
 
 /* ---------- floating plot pills ---------- */
