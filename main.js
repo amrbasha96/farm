@@ -390,6 +390,16 @@ function henSpot(home) {
   return new THREE.Vector3(home.x, 0, home.z);
 }
 
+// where an egg is laid: somewhere open in the farm, well away from the hen, and
+// on ground he can see and tap. It stays there until he picks it up.
+function eggSpot(from) {
+  for (let i = 0; i < 24; i++) {
+    const p = henSpot(from);
+    if (Math.hypot(p.x - from.x, p.z - from.z) > 1.4) return p;
+  }
+  return henSpot(from);
+}
+
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
 const ambient = { t: 0, next: 9 + Math.random() * 10 };
@@ -573,7 +583,8 @@ function animate() {
       const ready = game.animalReady(sid);
       if (ready && !a.eggMesh) {
         a.eggMesh = world.makeEgg();
-        a.eggMesh.position.set(a.group.position.x - 0.18, 0, a.group.position.z + 0.16);
+        const spot = eggSpot(a.group.position);
+        a.eggMesh.position.set(spot.x, 0, spot.z);
         scene.add(a.eggMesh);
       } else if (!ready && a.eggMesh) {
         scene.remove(a.eggMesh); a.eggMesh = null;
