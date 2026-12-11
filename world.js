@@ -432,17 +432,61 @@ export function buildWorld(scene) {
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
     return g;
   }
+  // the big egg coop: a proper caged crate you can see the eggs inside, big
+  // enough to be a feature of the yard. Collected eggs fly to it.
   const basketG = new THREE.Group();
-  basketG.position.set(3.35, 0, -0.35);
-  const bBody = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.34, 16, 1, true), wood);
-  bBody.position.y = 0.17; bBody.castShadow = true; bBody.receiveShadow = true; basketG.add(bBody);
-  const bFloor = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.03, 16), woodDark);
-  bFloor.position.y = 0.015; basketG.add(bFloor);
-  const bRim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.032, 8, 20), woodDark);
-  bRim.rotation.x = Math.PI / 2; bRim.position.y = 0.34; bRim.castShadow = true; basketG.add(bRim);
-  const bSh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.8),
+  basketG.position.set(-0.55, 0, -2.85);
+  const CW = 2.45, CD = 1.75, CH = 1.72;   // wide, deep, tall
+  // stone plinth and a wooden tray floor
+  box(CW + 0.24, 0.14, CD + 0.24, stone, 0, 0.07, 0, 0, basketG);
+  box(CW, 0.1, CD, woodDark, 0, 0.19, 0, 0, basketG);
+  box(CW - 0.2, 0.07, CD - 0.2, straw, 0, 0.26, 0, 0, basketG);
+  // corner posts and top rails
+  const PX = CW / 2 - 0.08, PZ = CD / 2 - 0.08, PY = 0.24 + CH;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.15, CH, 0.15, woodDark, sx * PX, 0.24 + CH / 2, sz * PZ, 0, basketG);
+  box(CW, 0.14, 0.14, woodDark, 0, PY, PZ, 0, basketG);
+  box(CW, 0.14, 0.14, woodDark, 0, PY, -PZ, 0, basketG);
+  box(0.14, 0.14, CD, woodDark, PX, PY, 0, 0, basketG);
+  box(0.14, 0.14, CD, woodDark, -PX, PY, 0, 0, basketG);
+  box(CW, 0.1, 0.1, wood, 0, 0.62, PZ, 0, basketG);
+  box(CW, 0.1, 0.1, wood, 0, 0.62, -PZ, 0, basketG);
+  // the wire bars, all the way round
+  const barGeo = new THREE.CylinderGeometry(0.032, 0.032, CH - 0.42, 6);
+  const barY = 0.24 + 0.2 + (CH - 0.42) / 2;
+  const nx = 9, nz = 6;
+  for (let i = 1; i < nx; i++) {
+    const x = -PX + (2 * PX * i) / nx;
+    for (const sz of [-1, 1]) { const b = new THREE.Mesh(barGeo, iron); b.position.set(x, barY, sz * PZ); b.castShadow = true; basketG.add(b); }
+  }
+  for (let i = 1; i < nz; i++) {
+    const z = -PZ + (2 * PZ * i) / nz;
+    for (const sx of [-1, 1]) { const b = new THREE.Mesh(barGeo, iron); b.position.set(sx * PX, barY, z); b.castShadow = true; basketG.add(b); }
+  }
+  // the roof: two tiled slopes on a ridge
+  const RHY = 0.62;
+  for (const sx of [-1, 1]) {
+    const slope = Math.hypot(CW / 2 + 0.22, RHY);
+    const m = box(slope, 0.12, CD + 0.34, tiles, sx * (CW / 4 + 0.06), PY + RHY / 2 + 0.04, 0, 0, basketG);
+    m.rotation.z = sx * Math.atan2(RHY, CW / 2 + 0.22);
+  }
+  box(0.16, 0.12, CD + 0.38, woodDark, 0, PY + RHY + 0.05, 0, 0, basketG);
+  // a small gate with a latch on the near side
+  box(0.62, 0.86, 0.06, wood, 0, 0.72, PZ + 0.06, 0, basketG);
+  box(0.05, 0.24, 0.05, iron, 0.2, 0.78, PZ + 0.1, 0, basketG);
+  // the eggs sitting on the straw inside, where you can see them
+  const eggG = new THREE.SphereGeometry(0.15, 14, 12);
+  const spots = [[-0.72, -0.34], [-0.42, 0.12], [-0.08, -0.3], [0.26, 0.06], [0.58, -0.26], [0.2, 0.42], [0.86, 0.24]];
+  spots.forEach(([ex, ez], i) => {
+    const e = new THREE.Mesh(eggG, eggMat);
+    e.scale.set(1, 1.3, 1);
+    e.position.set(ex, 0.3 + (i % 2) * 0.02, ez);
+    e.rotation.y = i * 0.9;
+    e.castShadow = true; e.receiveShadow = true;
+    basketG.add(e);
+  });
+  const bSh = new THREE.Mesh(new THREE.PlaneGeometry(CW * 1.25, CD * 1.35),
     new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.42 }));
-  bSh.rotation.x = -Math.PI / 2; bSh.position.y = 0.02; basketG.add(bSh);
+  bSh.rotation.x = -Math.PI / 2; bSh.position.y = 0.03; basketG.add(bSh);
   root.add(basketG);
   // ---------------- the factory: clay-walled fellahi workshop ----------------
   const mudbrick = std({ map: tex(A + 'dirt.webp', { rx: 3, ry: 2 }), normalMap: normalFrom(A + 'dirt.webp', 1.2), color: 0xd8ac77, roughness: 0.97 });
