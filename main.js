@@ -174,6 +174,16 @@ function updateJar(dt) {
   }
 }
 
+// the animals only speak when he touches them: a moo when he taps the cow, a cluck when
+// he taps a hen or picks up her egg. Never on a timer, and one voice at a time.
+const VOICE = { cow: 0, hen: 0 };
+function animalVoice(name, minMs, rate) {
+  const now = performance.now();
+  if (now - VOICE[name] < minMs) return;
+  VOICE[name] = now;
+  Audio.play(name, { rate: rate || 0.96 + Math.random() * 0.1 });
+}
+
 pills.filter((p) => p.kind === 'animal').forEach((p) => {
   p.el.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -183,19 +193,21 @@ pills.filter((p) => p.kind === 'animal').forEach((p) => {
       MILK.last = now;
       if (now - MILK.t > TAP_MS) MILK.taps = 0;
       MILK.t = now;
-      if (!game.animalReady(p.id)) { toast('لسه مش وقت الحلب'); return; }
+      if (!game.animalReady(p.id)) { animalVoice('cow', 4000, 0.94); toast('لسه مش وقت الحلب'); return; }
+      if (MILK.taps === 0) animalVoice('cow', 1700, 0.99);
       MILK.taps += 1;
       setJar(MILK.taps);
       Audio.play('milk', { rate: 0.96 + Math.random() * 0.08 });
       if (MILK.taps < 3) { toast('كمّل الحلب ' + MILK.taps + '/3'); return; }
       const got = game.collectAnimal(p.id);
       MILK.taps = 0;
-      if (got) { toast('+2 لبن'); refreshHud(); }
+      if (got) { animalVoice('cow', 1700, 1.05); toast('+2 لبن'); refreshHud(); }
       setTimeout(() => setJar(0), 1500);
       return;
     }
     const got = game.collectAnimal(p.id);
-    if (got) { Audio.play('egg'); toast('+1 بيضة'); refreshHud(); }
+    animalVoice('hen', 1600);
+    if (got) { setTimeout(() => Audio.play('egg'), 130); toast('+1 بيضة'); refreshHud(); }
   }, true);
 });
 
@@ -780,6 +792,7 @@ function animate() {
           eg.scale.set(sc, sc, sc);
           if (k >= 1) {
             game.collectAnimal(sid);
+            animalVoice('hen', 1600, 1.04);
             scene.remove(eg); a.eggMesh = null;
             refreshHud();
             toast('+1 بيضة');
@@ -886,6 +899,8 @@ window.__world = world;
 window.__cam = cam;
 window.__target = target;
 window.__refreshHud = refreshHud;
+window.__voice = VOICE;
+window.__animalVoice = animalVoice;
 window.__animals = world.animals;
 window.__demo = (mode) => {
   // put the farm in a lived-in state for screenshots

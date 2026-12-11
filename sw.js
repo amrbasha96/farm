@@ -1,4 +1,4 @@
-const CACHE = 'mazraa-v21';
+const CACHE = 'mazraa-v22';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './main.js', './world.js', './game.js', './util.js', './audio.js',
@@ -10,7 +10,8 @@ const ASSETS = [
   './icon-192.png', './icon-512.png',
   './music1.mp3', './music2.mp3', './music3.mp3', './sfx-rooster.ogg', './sfx-cow.ogg',
   './sfx-harvest.ogg', './sfx-egg.ogg',
-  './sfx-water-fill.ogg', './sfx-water-pour.ogg', './sfx-milk.ogg'
+  './sfx-water-fill.ogg', './sfx-water-pour.ogg', './sfx-milk.ogg',
+  './sfx-hen.ogg'
 ];
 self.addEventListener('install', (e) => {
   // one missing file must never stop the app installing, and cache:'reload' means

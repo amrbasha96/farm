@@ -14,6 +14,7 @@ const FILES = {
   fill: ['./sfx-water-fill.ogg', 0.70],
   pour: ['./sfx-water-pour.ogg', 0.74],
   milk: ['./sfx-milk.ogg', 0.78],
+  hen: ['./sfx-hen.ogg', 0.62],
 };
 
 const MKEY = 'mazraa.music';
