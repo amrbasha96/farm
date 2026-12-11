@@ -1,5 +1,5 @@
 import * as THREE from './three.module.min.js';
-import { Game, CROPS, GOODS } from './game.js';
+import { Game, CROPS, GOODS, PRODUCTS } from './game.js';
 import { buildWorld, PLOTS } from './world.js';
 import { clamp, lerp } from './util.js';
 import { Audio } from './audio.js';
@@ -19,7 +19,7 @@ scene.fog = new THREE.Fog(0xc9d9e4, 34, 76);
 
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
 const target = new THREE.Vector3(-0.35, 0.9, 2.55);
-const cam = { az: 0, el: 0.85, dist: 16.9 };
+const cam = { az: 0, el: 0.92, dist: 19.4 };
 
 // ---- light ----
 const hemi = new THREE.HemisphereLight(0xd6e6f7, 0x7a6440, 0.72);
@@ -94,6 +94,10 @@ world.animals.forEach((a) => {
 const wellPill = makePill('water');
 wellPill.addEventListener('click', (e) => { e.stopPropagation(); drawWater(); });
 pills.push({ el: wellPill, world: new THREE.Vector3(-3.35, 3.05, 2.5), kind: 'well', last: '' });
+
+const facPill = makePill('water');
+facPill.addEventListener('click', (e) => { e.stopPropagation(); openSheet('factory'); });
+pills.push({ el: facPill, world: new THREE.Vector3(world.factory.x, 3.15, world.factory.z), kind: 'factory', last: '' });
 
 const cartPill = makePill('ripe');
 cartPill.addEventListener('click', (e) => { e.stopPropagation(); openSheet('market'); });
@@ -229,7 +233,9 @@ function pourOn(id) {
 
 // ---------------------------------------------------------------- the goods cart
 const cart = world.cart;
-const CART = { state: 'away', t: 0, load: {}, PARK: { x: 0.7, z: 8.9 }, AWAY: { x: 17.5, z: 10.4 } };
+const CART = { state: 'away', t: 0, load: {}, PARK: { x: 0.7, z: 8.9 }, AWAY: { x: 17.5, z: 10.4 },
+  FACT: { x: 2.35, z: -3.05 }, FACTORY: { x: 2.45, z: -5.05 },
+  ROUTE: [{ x: 0.7, z: 8.9 }, { x: -2.6, z: 7.6 }, { x: -2.6, z: -2.6 }, { x: 2.35, z: -3.05 }] };
 cart.group.position.set(CART.AWAY.x, 0, CART.AWAY.z);
 cart.group.rotation.y = Math.PI;
 
@@ -260,6 +266,32 @@ function sendCart() {
   CART.state = 'leaving'; CART.t = 0;
   closeSheet();
   return true;
+}
+
+// ---------------------------------------------------------------- the factory
+function setCrate(on) { if (cart.crate) cart.crate.visible = !!on; }
+
+function startFactoryTrip(key) {
+  if (!game.canMake(key)) return false;
+  const r = PRODUCTS[key];
+  for (const k of Object.keys(r.in)) game.s.inv[k] -= r.in[k];
+  game.s.factory = { key, t0: 0, dur: r.ms, waiting: true };
+  game.save();
+  refreshHud();
+  CART.state = 'toFactory'; CART.t = 0; CART.path = null;
+  cart.group.visible = true;
+  cart.group.position.set(CART.PARK.x, 0, CART.PARK.z);
+  setCrate(true);
+  closeSheet();
+  toast('العربة رايحة المصنع');
+  return true;
+}
+
+function factoryBackTrip() {
+  CART.state = 'fromFactory'; CART.t = 0; CART.path = null;
+  cart.group.visible = true;
+  cart.group.position.set(CART.FACT.x, 0, CART.FACT.z);
+  setCrate(true);
 }
 
 // ---------------------------------------------------------------- sheets
@@ -319,6 +351,40 @@ function openSheet(kind, arg) {
     const note = document.createElement('div');
     note.style.cssText = 'text-align:center;margin-top:8px;opacity:.8;font-size:13px';
     note.textContent = cartCount() ? 'في العربة ' + cartCount() + ' حاجة بـ ' + cartTotal() + ' جنيه' : (any ? 'العربة بتنادي على البضاعة' : 'المخزن فاضي');
+    shBody.appendChild(note);
+  } else if (kind === 'factory') {
+    shTitle.textContent = 'المصنع';
+    shBody.innerHTML = '';
+    const st = game.factoryStatus();
+    if (st) {
+      const p = PRODUCTS[st.key];
+      const box2 = document.createElement('div');
+      box2.className = 'q';
+      box2.innerHTML = '<div style="flex:1"><div style="font-size:13.5px;font-weight:700">بينعمل: ' + p.ar + '</div>' +
+        '<div class="bar"><i style="width:' + (st.prog * 100) + '%"></i></div></div>' +
+        '<div style="text-align:center;font-size:12px">' + (st.ready ? 'خلص' : fmt(st.left)) + '</div>';
+      shBody.appendChild(box2);
+    }
+    for (const k of Object.keys(PRODUCTS)) {
+      const p = PRODUCTS[k];
+      const ins = Object.keys(p.in).map((g2) => p.in[g2] + ' ' + GOODS[g2].ar).join(' + ');
+      const raw = Object.keys(p.in).reduce((n, g2) => n + p.in[g2] * GOODS[g2].sell, 0);
+      const have = Object.keys(p.in).every((g2) => (game.s.inv[g2] || 0) >= p.in[g2]);
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = '<div class="nm">' + p.ar + '<div class="sub">' + ins + ' ← بيتباع ب ' + p.sell + '</div></div>' +
+        '<div class="price">+' + (p.sell - raw) + '</div>';
+      const btn = document.createElement('button');
+      btn.className = 'btn';
+      btn.textContent = st ? 'مشغول' : (have ? 'شغّل' : 'ناقص');
+      btn.disabled = !!st || !have;
+      btn.addEventListener('click', () => { if (startFactoryTrip(k)) { /* trip runs */ } });
+      row.appendChild(btn);
+      shBody.appendChild(row);
+    }
+    const note = document.createElement('div');
+    note.style.cssText = 'text-align:center;margin-top:10px;opacity:.8;font-size:12.5px';
+    note.textContent = 'العربة بتاخد البضاعة للمصنع وترجع بالحاجة المصنّعة';
     shBody.appendChild(note);
   } else if (kind === 'store') {
     shTitle.textContent = 'المخزن';
@@ -413,7 +479,7 @@ function placeCamera() {
 
 // where a hen may stand: the open yard, away from the plots and the buildings
 const YARD = { x0: -5.6, x1: 5.6, z0: -1.2, z1: 7.8 };
-const BLOCKED = [{ x: -2.75, z: -4.7, r: 3.3 }, { x: 3.75, z: -2.9, r: 2.5 }, { x: -3.35, z: 2.5, r: 1.6 }];
+const BLOCKED = [{ x: -2.75, z: -4.7, r: 3.3 }, { x: -3.95, z: -1.25, r: 2.3 }, { x: -3.35, z: 2.5, r: 1.6 }, { x: 5.15, z: 6.45, r: 2.6 }];
 function henSpot(home) {
   for (let i = 0; i < 14; i++) {
     const x = YARD.x0 + Math.random() * (YARD.x1 - YARD.x0);
@@ -467,6 +533,11 @@ function updatePills(now) {
     } else if (p.kind === 'well') {
       text = WATER.carrying ? 'الجردل معاك' : (WATER.busy ? 'بيتعبى...' : 'املأ جردل');
       cls = WATER.carrying ? 'pill water wait' : 'pill water tap';
+    } else if (p.kind === 'factory') {
+      const st = game.factoryStatus();
+      if (!st) { text = 'المصنع'; cls = 'pill water tap'; }
+      else if (st.ready) { text = 'استلم'; cls = 'pill ripe tap'; }
+      else { text = fmt(st.left); cls = 'pill wait'; }
     } else if (p.kind === 'cart') {
       if (CART.state !== 'loading') { p.el.style.display = 'none'; continue; }
       text = cartCount() ? 'حمّل (' + cartCount() + ')' : 'حمّل';
@@ -578,6 +649,64 @@ function animate() {
         }
       }
     }
+  }
+
+  // the factory: the cart carries goods in, the works run, the cart brings it back
+  if (CART.state === 'toFactory' || CART.state === 'fromFactory') {
+    // the cart drives the farm path out to the factory and back again
+    if (!CART.path) {
+      CART.path = CART.state === 'toFactory' ? CART.ROUTE.slice() : CART.ROUTE.slice().reverse();
+      CART.idx = 0;
+      cart.group.position.set(CART.path[0].x, 0, CART.path[0].z);
+    }
+    const goal = CART.path[CART.idx + 1];
+    if (goal) {
+      const dx = goal.x - cart.group.position.x, dz = goal.z - cart.group.position.z;
+      const d = Math.hypot(dx, dz);
+      const step = Math.min(d, 3.4 * dt);
+      if (d > 0.02) {
+        cart.group.position.x += (dx / d) * step;
+        cart.group.position.z += (dz / d) * step;
+        const dir = dx >= 0 ? 1 : -1;
+        cart.group.rotation.y = dir > 0 ? Math.PI : 0;
+        cart.wheels.forEach((w) => { w.rotation.z -= dt * 5.5 * dir; });
+      }
+      if (d <= 0.06) CART.idx++;
+    } else {
+      CART.path = null;
+      if (CART.state === 'toFactory') {
+        const f = game.s.factory;
+        if (f && f.waiting) { f.t0 = game.now; f.waiting = false; game.save(); }
+        CART.state = 'away'; cart.group.visible = false; setCrate(false);
+        toast('المصنع بدأ يشتغل');
+      } else {
+        CART.state = 'away'; cart.group.visible = false; setCrate(false);
+        const got = game.collectFactory();
+        if (got) {
+          Audio.play('harvest');
+          toast('+' + got.qty + ' ' + PRODUCTS[got.item].ar);
+          refreshHud();
+        } else toast('المخزن مليان');
+      }
+    }
+  }
+  if (world.factory) {
+    const st = game.factoryStatus();
+    const puffing = !!st && !st.ready;
+    world.factory.smoke.forEach((s, i) => {
+      s.visible = puffing;
+      if (!puffing) return;
+      const ph = ((t * 0.45 + i / 3) % 1);
+      s.position.y = 0.3 + 2.15 + ph * 1.5;
+      s.position.x = (i - 1) * 0.12 + Math.sin(t * 1.4 + i) * 0.06;
+      s.scale.setScalar(0.55 + ph * 0.9);
+      s.material.opacity = 0.3 * (1 - ph);
+    });
+  }
+  // the batch is ready: send the cart to fetch it
+  if (CART.state === 'away') {
+    const st = game.factoryStatus();
+    if (st && st.ready) factoryBackTrip();
   }
 
   // a rooster now and then, and nothing before the first tap
@@ -744,6 +873,8 @@ function animate() {
 refreshHud();
 window.__game = game;
 window.__cart = CART;
+window.__startFactory = startFactoryTrip;
+window.__setCrate = setCrate;
 window.__water = WATER;
 window.__Game = Game;
 window.__drawWater = drawWater;

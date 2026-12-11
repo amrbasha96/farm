@@ -15,6 +15,15 @@ export const GOODS = {
   milk:   { ar: 'لبن',    sell: 62,  icon: 'milk' },
 };
 
+// what the factory turns farm goods into: the same thing, worth more
+export const PRODUCTS = {
+  flour:  { ar: 'طحين',    sell: 128, ms: 45_000, xp: 22, in: { wheat: 3 },  icon: 'wheat' },
+  oil:    { ar: 'زيت ذرة', sell: 224, ms: 60_000, xp: 30, in: { corn: 3 },   icon: 'corn' },
+  paste:  { ar: 'صلصة',    sell: 360, ms: 75_000, xp: 40, in: { tomato: 3 }, icon: 'tomato' },
+  cheese: { ar: 'جبنة',    sell: 300, ms: 60_000, xp: 34, in: { milk: 3 },   icon: 'milk' },
+};
+for (const k of Object.keys(PRODUCTS)) GOODS[k] = { ar: PRODUCTS[k].ar, sell: PRODUCTS[k].sell, icon: PRODUCTS[k].icon };
+
 const HEN_MS = 55_000;
 const COW_MS = 120_000;
 const SAVE_KEY = 'mazraa_saeeda_v1';
@@ -33,13 +42,15 @@ function fresh() {
     xp: 0,
     level: 1,
     stations,
-    inv: { wheat: 0, corn: 0, tomato: 0, egg: 0, milk: 0 },
+    inv: { wheat: 0, corn: 0, tomato: 0, egg: 0, milk: 0, flour: 0, oil: 0, paste: 0, cheese: 0 },
+    factory: null,
     cap: CAP,
-    stats: { harvested: 0, collected: 0, sold: 0, planted: 0 },
+    stats: { harvested: 0, collected: 0, sold: 0, planted: 0, made: 0 },
     quests: [
       { id: 'harvest', ar: 'احصد 6 محصول', goal: 6, get: (s) => s.stats.harvested, reward: 70, claimed: false },
       { id: 'collect', ar: 'اجمع 5 من الحيوانات', goal: 5, get: (s) => s.stats.collected, reward: 90, claimed: false },
       { id: 'sell',    ar: 'بيع 10 حاجات في السوق', goal: 10, get: (s) => s.stats.sold, reward: 120, claimed: false },
+      { id: 'make',    ar: 'صنّع 3 حاجات في المصنع', goal: 3, get: (s) => s.stats.made || 0, reward: 150, claimed: false },
     ],
     lastSeen: now,
   };
@@ -174,6 +185,39 @@ export class Game {
     this.addXp(cow ? 9 : 5);
     this.save();
     return { item, qty: put };
+  }
+
+  // ---- the factory ----
+  factoryBusy() { return !!this.s.factory; }
+  canMake(key) {
+    const r = PRODUCTS[key];
+    if (!r || this.s.factory) return false;
+    return Object.keys(r.in).every((k) => (this.s.inv[k] || 0) >= r.in[k]);
+  }
+  startFactory(key) {
+    if (!this.canMake(key)) return false;
+    const r = PRODUCTS[key];
+    for (const k of Object.keys(r.in)) this.s.inv[k] -= r.in[k];
+    this.s.factory = { key, t0: this.now, dur: r.ms };
+    this.save();
+    return true;
+  }
+  factoryStatus() {
+    const f = this.s.factory;
+    if (!f) return null;
+    const left = f.t0 + f.dur - this.now;
+    return { key: f.key, left: Math.max(0, left), prog: Math.min(1, (this.now - f.t0) / f.dur), ready: left <= 0 };
+  }
+  collectFactory() {
+    const st = this.factoryStatus();
+    if (!st || !st.ready) return null;
+    const put = this.addItem(st.key, 1);
+    if (put <= 0) return null; // barn is full, the goods wait in the factory
+    this.s.factory = null;
+    this.s.stats.made = (this.s.stats.made || 0) + 1;
+    this.addXp(PRODUCTS[st.key].xp);
+    this.save();
+    return { item: st.key, qty: put };
   }
 
   // ---- barn ----

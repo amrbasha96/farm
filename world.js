@@ -170,7 +170,7 @@ export function buildWorld(scene) {
 
   // ---------------- chicken coop ----------------
   const coop = new THREE.Group();
-  coop.position.set(3.75, 0, -2.9); coop.rotation.y = -0.16; root.add(coop);
+  coop.position.set(-3.95, 0, -1.25); coop.rotation.y = 0.22; root.add(coop);
   box(2.5, 0.24, 2.0, stone, 0, 0.12, 0, 0, coop);
   box(2.2, 1.15, 1.7, wood, 0, 0.24 + 0.575, 0, 0, coop);
   const cr = box(2.7, 0.12, 2.2, tiles, 0, 0.24 + 1.35, 0.06, 0, coop);
@@ -444,6 +444,58 @@ export function buildWorld(scene) {
     new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.42 }));
   bSh.rotation.x = -Math.PI / 2; bSh.position.y = 0.02; basketG.add(bSh);
   root.add(basketG);
+  // ---------------- the factory: clay-walled fellahi workshop ----------------
+  const mudbrick = std({ map: tex(A + 'dirt.webp', { rx: 3, ry: 2 }), normalMap: normalFrom(A + 'dirt.webp', 1.2), color: 0xd8ac77, roughness: 0.97 });
+  const mudDark = std({ map: tex(A + 'dirt.webp', { rx: 2, ry: 2 }), color: 0xb98a58, roughness: 0.97 });
+  const FACT = { x: 2.45, z: -5.05, ry: Math.PI - 0.26 };
+  const fac = new THREE.Group();
+  fac.position.set(FACT.x, 0, FACT.z); fac.rotation.y = FACT.ry; root.add(fac);
+  const FW = 3.1, FD = 2.5, FH = 2.05;
+  box(FW + 0.34, 0.3, FD + 0.34, stone, 0, 0.15, 0, 0, fac);
+  box(FW, FH, FD, mudbrick, 0, 0.3 + FH / 2, 0, 0, fac);
+  // mud plaster bands and corner posts
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.24, FH, 0.24, mudDark, sx * (FW / 2 - 0.02), 0.3 + FH / 2, sz * (FD / 2 - 0.02), 0, fac);
+  box(FW + 0.06, 0.1, FD + 0.06, mudDark, 0, 0.3 + FH - 0.05, 0, 0, fac);
+  // terracotta roof, shallow gable with a beam under it
+  const RH2 = 0.72;
+  for (const sx of [-1, 1]) {
+    const slope = Math.hypot(FW / 2 + 0.3, RH2);
+    const m = box(slope, 0.13, FD + 0.7, tiles, sx * (FW / 4 + 0.08), 0.3 + FH + RH2 / 2 + 0.02, 0, 0, fac);
+    m.rotation.z = sx * Math.atan2(RH2, FW / 2 + 0.3);
+  }
+  box(0.2, 0.12, FD + 0.74, woodDark, 0, 0.3 + FH + RH2 + 0.02, 0, 0, fac);
+  // door with a stone step, and a small window
+  box(1.05, 1.5, 0.08, woodDark, 0, 0.3 + 0.75, -FD / 2 - 0.03, 0, fac);
+  box(1.22, 0.1, 0.14, wood, 0, 0.3 + 1.53, -FD / 2 - 0.05, 0, fac);
+  box(0.09, 1.56, 0.12, wood, 0, 0.3 + 0.78, -FD / 2 - 0.06, 0, fac);
+  box(1.5, 0.12, 0.6, stone, 0, 0.06, -FD / 2 - 0.3, 0, fac);
+  box(0.6, 0.55, 0.08, glassMat, -1.0, 0.3 + 1.45, -FD / 2 - 0.03, 0, fac);
+  box(0.6, 0.55, 0.08, glassMat, 1.0, 0.3 + 1.45, -FD / 2 - 0.03, 0, fac);
+  // brick chimney with a smoke plume that puffs while the works are running
+  const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.24, 2.2, 12), stone);
+  chimney.position.set(FW / 2 - 0.45, 0.3 + FH + 0.85, FD / 2 - 0.5);
+  chimney.castShadow = true; chimney.receiveShadow = true; fac.add(chimney);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 12), mudDark);
+  cap.position.set(FW / 2 - 0.45, 0.3 + FH + 1.98, FD / 2 - 0.5); cap.castShadow = true; fac.add(cap);
+  const smokeMat = new THREE.MeshBasicMaterial({ color: 0xe8e2d6, transparent: true, opacity: 0.34, depthWrite: false });
+  const smoke = [];
+  for (let i = 0; i < 3; i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.2 + i * 0.06, 10, 8), smokeMat);
+    p.position.set(FW / 2 - 0.45, 0.3 + FH + 2.2 + i * 0.42, FD / 2 - 0.5);
+    p.visible = false; fac.add(p); smoke.push(p);
+  }
+  // a wooden sign over the door and sacks of produce waiting at the step
+  box(1.5, 0.34, 0.07, wood, 0, 0.3 + FH - 0.32, -FD / 2 - 0.08, 0, fac);
+  for (let i = 0; i < 3; i++) {
+    const sack = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.42, 10), straw);
+    sack.position.set(-FW / 2 - 0.35 + i * 0.42, 0.21, -FD / 2 + 0.2 + (i % 2) * 0.2);
+    sack.rotation.y = i * 0.7; sack.castShadow = true; sack.receiveShadow = true; fac.add(sack);
+  }
+  const facSh = new THREE.Mesh(new THREE.PlaneGeometry(FW * 1.5, FD * 1.4),
+    new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.42 }));
+  facSh.rotation.x = -Math.PI / 2; facSh.position.y = 0.02; fac.add(facSh);
+  api.factory = { group: fac, smoke, door: new THREE.Vector3(FACT.x + 0.9, 0, FACT.z + 1.6), x: FACT.x, z: FACT.z };
+
   // ---------------- the goods cart ----------------
   const cartG = new THREE.Group();
   cartG.visible = false;
@@ -471,7 +523,14 @@ export function buildWorld(scene) {
     new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.5 }));
   cartSh.rotation.x = -Math.PI / 2; cartSh.position.y = 0.03; cartG.add(cartSh);
   root.add(cartG);
-  api.cart = { group: cartG, wheels };
+  const crate = new THREE.Group();
+  box(0.62, 0.5, 0.62, wood, 0, 0.25, 0, 0, crate);
+  box(0.66, 0.06, 0.66, woodDark, 0, 0.52, 0, 0, crate);
+  box(0.06, 0.3, 0.06, straw, 0, 0.66, 0, 0, crate).rotation.z = 0.4;
+  crate.position.set(0.1, 0.7, 0);
+  crate.visible = false;
+  cartG.add(crate);
+  api.cart = { group: cartG, wheels, crate };
 
   api.makeEgg = makeEgg;
   api.basket = basketG;
