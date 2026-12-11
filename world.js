@@ -323,6 +323,7 @@ export function buildWorld(scene) {
       const ar = (img.naturalWidth || 1) / (img.naturalHeight || 1);
       m.scale.set(len, len / ar, 1);
       m.position.y = len / ar / 2;
+      m.userData.bx = len;
       g.userData.h = len / ar;
     };
     if (img.complete) setSize(); else img.onload = setSize;
@@ -361,6 +362,7 @@ export function buildWorld(scene) {
       const ar = (img.naturalWidth || 560) / (img.naturalHeight || 425);
       const L = len, Hh = len / ar;
       m.scale.set(L, Hh, 1); m.position.set(0, Hh / 2, 0);
+      m.userData.bx = L;
       g.userData.h = Hh;
     };
     img.onload = setSize; img.src = url;

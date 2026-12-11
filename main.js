@@ -426,6 +426,16 @@ function henSpot(home) {
   return new THREE.Vector3(home.x, 0, home.z);
 }
 
+// the sprite art looks to the left, so when she walks to the right on screen we
+// mirror her: that way she always goes head first instead of tail first
+const _camRight = new THREE.Vector3();
+function facingSign(dx, dz, prev) {
+  _camRight.setFromMatrixColumn(camera.matrixWorld, 0);
+  const along = dx * _camRight.x + dz * _camRight.z;
+  if (Math.abs(along) < 0.15) return prev || 1;
+  return along > 0 ? -1 : 1;
+}
+
 // where an egg is laid: somewhere open in the farm, well away from the hen, and
 // on ground he can see and tap. It stays there until he picks it up.
 function eggSpot(from) {
@@ -673,6 +683,7 @@ function animate() {
         const stepLen = Math.min(dist, ai.speed * dt);
         a.group.position.x += (dx / dist) * stepLen;
         a.group.position.z += (dz / dist) * stepLen;
+        a.faceSign = facingSign(dx / dist, dz / dist, a.faceSign);
       }
       const pecking = ai.mode === 'peck';
       const peckAmt = pecking ? 0.5 + 0.5 * Math.sin(t * 3.1 + a.phase * 3) : 0;
@@ -689,6 +700,11 @@ function animate() {
         a.target.set(a.home.x + (Math.random() - 0.5) * 2.4, 0, a.home.z + (Math.random() - 0.5) * 1.9);
       }
       const moving = a.group.position.distanceTo(a.target) > 0.07;
+      if (moving) {
+        const cdx = a.target.x - a.group.position.x, cdz = a.target.z - a.group.position.z;
+        const cl = Math.hypot(cdx, cdz) || 1;
+        a.faceSign = facingSign(cdx / cl, cdz / cl, a.faceSign);
+      }
       a.group.position.lerp(a.target, 1 - Math.pow(0.0014, dt));
       if (!a.gs) a.gs = { t: 0, on: false };
       if (moving) { a.gs.on = false; a.gs.t = 0; }
@@ -712,6 +728,7 @@ function animate() {
       a.mesh.rotation.z = Math.sin(t * 0.7 + a.phase) * 0.008;
     }
     a.group.rotation.y = cam.az + Math.atan2(camera.position.x - a.group.position.x, camera.position.z - a.group.position.z) * 0.35;
+    if (a.mesh && a.mesh.userData.bx) a.mesh.scale.x = a.mesh.userData.bx * (a.faceSign || 1);
   });
 
   updatePills(now);
