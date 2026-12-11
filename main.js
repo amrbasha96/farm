@@ -62,6 +62,7 @@ function fmt(ms) {
 function refreshHud() {
   coinsEl.textContent = game.s.coins.toLocaleString('en-US');
   if (eggsEl) eggsEl.textContent = game.s.inv.egg;
+  if (world.basket && world.basket.setEggs) world.basket.setEggs(game.s.inv.egg);
   if (waterEl) {
     waterEl.textContent = WATER.carrying ? '1' : '0';
     waterEl.parentElement.classList.toggle('dry', !WATER.carrying);

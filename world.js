@@ -418,6 +418,7 @@ export function buildWorld(scene) {
 
   // ---------------- eggs and the wicker basket ----------------
   const eggMat = std({ color: 0xf7f0e2, roughness: 0.62, metalness: 0 });
+  const eggLit = std({ color: 0xfffdf5, roughness: 0.5, metalness: 0, emissive: 0x6b6252, emissiveIntensity: 0.55 });
   const eggGeo = new THREE.SphereGeometry(0.17, 16, 14);
   const eggHitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
   function makeEgg() {
@@ -435,32 +436,34 @@ export function buildWorld(scene) {
   // the big egg coop: a proper caged crate you can see the eggs inside, big
   // enough to be a feature of the yard. Collected eggs fly to it.
   const basketG = new THREE.Group();
-  basketG.position.set(-0.55, 0, -2.85);
+  basketG.position.set(-0.15, 0, -2.45);
   const CW = 2.45, CD = 1.75, CH = 1.72;   // wide, deep, tall
   // stone plinth and a wooden tray floor
   box(CW + 0.24, 0.14, CD + 0.24, stone, 0, 0.07, 0, 0, basketG);
   box(CW, 0.1, CD, woodDark, 0, 0.19, 0, 0, basketG);
-  box(CW - 0.2, 0.07, CD - 0.2, straw, 0, 0.26, 0, 0, basketG);
+  const strawLit = std({ color: 0xe9cf92, roughness: 1 });
+  box(CW - 0.2, 0.07, CD - 0.2, strawLit, 0, 0.26, 0, 0, basketG);
   // corner posts and top rails
   const PX = CW / 2 - 0.08, PZ = CD / 2 - 0.08, PY = 0.24 + CH;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.15, CH, 0.15, woodDark, sx * PX, 0.24 + CH / 2, sz * PZ, 0, basketG);
-  box(CW, 0.14, 0.14, woodDark, 0, PY, PZ, 0, basketG);
-  box(CW, 0.14, 0.14, woodDark, 0, PY, -PZ, 0, basketG);
-  box(0.14, 0.14, CD, woodDark, PX, PY, 0, 0, basketG);
-  box(0.14, 0.14, CD, woodDark, -PX, PY, 0, 0, basketG);
+  box(CW, 0.14, 0.14, woodDark, 0, PY, PZ, 0, basketG).castShadow = false;
+  box(CW, 0.14, 0.14, woodDark, 0, PY, -PZ, 0, basketG).castShadow = false;
+  box(0.14, 0.14, CD, woodDark, PX, PY, 0, 0, basketG).castShadow = false;
+  box(0.14, 0.14, CD, woodDark, -PX, PY, 0, 0, basketG).castShadow = false;
   box(CW, 0.1, 0.1, wood, 0, 0.62, PZ, 0, basketG);
   box(CW, 0.1, 0.1, wood, 0, 0.62, -PZ, 0, basketG);
-  // the wire bars, all the way round
-  const barGeo = new THREE.CylinderGeometry(0.032, 0.032, CH - 0.42, 6);
+  // the wire bars, all the way round: thin and bright so the inside stays open
+  const wire = std({ color: 0xbdae94, roughness: 0.42, metalness: 0.55 });
+  const barGeo = new THREE.CylinderGeometry(0.026, 0.026, CH - 0.42, 6);
   const barY = 0.24 + 0.2 + (CH - 0.42) / 2;
   const nx = 9, nz = 6;
   for (let i = 1; i < nx; i++) {
     const x = -PX + (2 * PX * i) / nx;
-    for (const sz of [-1, 1]) { const b = new THREE.Mesh(barGeo, iron); b.position.set(x, barY, sz * PZ); b.castShadow = true; basketG.add(b); }
+    for (const sz of [-1, 1]) { const b = new THREE.Mesh(barGeo, wire); b.position.set(x, barY, sz * PZ); basketG.add(b); }
   }
   for (let i = 1; i < nz; i++) {
     const z = -PZ + (2 * PZ * i) / nz;
-    for (const sx of [-1, 1]) { const b = new THREE.Mesh(barGeo, iron); b.position.set(sx * PX, barY, z); b.castShadow = true; basketG.add(b); }
+    for (const sx of [-1, 1]) { const b = new THREE.Mesh(barGeo, wire); b.position.set(sx * PX, barY, z); basketG.add(b); }
   }
   // the roof: two tiled slopes on a ridge
   const RHY = 0.62;
@@ -468,22 +471,56 @@ export function buildWorld(scene) {
     const slope = Math.hypot(CW / 2 + 0.22, RHY);
     const m = box(slope, 0.12, CD + 0.34, tiles, sx * (CW / 4 + 0.06), PY + RHY / 2 + 0.04, 0, 0, basketG);
     m.rotation.z = sx * Math.atan2(RHY, CW / 2 + 0.22);
+    m.castShadow = false;
   }
-  box(0.16, 0.12, CD + 0.38, woodDark, 0, PY + RHY + 0.05, 0, 0, basketG);
+  box(0.16, 0.12, CD + 0.38, woodDark, 0, PY + RHY + 0.05, 0, 0, basketG).castShadow = false;
   // a small gate with a latch on the near side
   box(0.62, 0.86, 0.06, wood, 0, 0.72, PZ + 0.06, 0, basketG);
   box(0.05, 0.24, 0.05, iron, 0.2, 0.78, PZ + 0.1, 0, basketG);
-  // the eggs sitting on the straw inside, where you can see them
-  const eggG = new THREE.SphereGeometry(0.15, 14, 12);
-  const spots = [[-0.72, -0.34], [-0.42, 0.12], [-0.08, -0.3], [0.26, 0.06], [0.58, -0.26], [0.2, 0.42], [0.86, 0.24]];
-  spots.forEach(([ex, ez], i) => {
-    const e = new THREE.Mesh(eggG, eggMat);
-    e.scale.set(1, 1.3, 1);
-    e.position.set(ex, 0.3 + (i % 2) * 0.02, ez);
-    e.rotation.y = i * 0.9;
-    e.castShadow = true; e.receiveShadow = true;
-    basketG.add(e);
-  });
+  // the eggs inside the cage are the eggs he has collected: rows on the straw,
+  // then a wooden tray and another row above, up to three layers. Past the cap
+  // the drawing stops and the number beside the bar keeps counting.
+  const LAYERS = 3, COLS = 4, ROWS = 3, PER = COLS * ROWS, MAX_DRAW = LAYERS * PER;
+  const eggGeo2 = new THREE.SphereGeometry(0.145, 12, 10);
+  const eggPool = [];
+  // slatted trays instead of solid boards, so the rows underneath stay visible
+  const slatGeo = new THREE.BoxGeometry(CW - 0.26, 0.045, 0.09);
+  const shelves = [];
+  for (let L = 1; L < LAYERS; L++) {
+    const tray = new THREE.Group();
+    tray.position.set(0, 0.66 + (L - 1) * 0.42, 0);
+    for (let i = 0; i < 5; i++) {
+      const s = new THREE.Mesh(slatGeo, wood);
+      s.position.set(0, 0, -0.6 + i * 0.3);
+      s.receiveShadow = true;
+      tray.add(s);
+    }
+    const railL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, CD - 0.26), woodDark);
+    railL.position.set(-(CW / 2 - 0.16), 0, 0); tray.add(railL);
+    const railR = railL.clone(); railR.position.x = CW / 2 - 0.16; tray.add(railR);
+    tray.visible = false;
+    basketG.add(tray); shelves.push(tray);
+  }
+  for (let i = 0; i < MAX_DRAW; i++) {
+    const L = Math.floor(i / PER), k = i % PER;
+    const r = Math.floor(k / COLS), c = k % COLS;
+    const e = new THREE.Mesh(eggGeo2, eggLit);
+    e.scale.set(1, 1.32, 1);
+    e.position.set(-0.78 + c * 0.52 + (L % 2 ? 0.13 : 0), 0.46 + L * 0.42, -0.46 + r * 0.46);
+    e.rotation.y = (i % 5) * 0.6;
+    e.castShadow = true; e.receiveShadow = true; e.visible = false;
+    basketG.add(e); eggPool.push(e);
+  }
+  basketG.setEggs = (n) => {
+    const draw = Math.max(0, Math.min(MAX_DRAW, n | 0));
+    eggPool.forEach((e, i) => { e.visible = i < draw; });
+    const layersUsed = Math.ceil(draw / PER);
+    shelves.forEach((s, i) => { s.visible = i + 1 < layersUsed; });
+  };
+  basketG.setEggs(0);
+  const coopLight = new THREE.PointLight(0xfff0d2, 1.5, 3.2, 2);
+  coopLight.position.set(0, 1.0, 0.15);
+  basketG.add(coopLight);
   const bSh = new THREE.Mesh(new THREE.PlaneGeometry(CW * 1.25, CD * 1.35),
     new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.42 }));
   bSh.rotation.x = -Math.PI / 2; bSh.position.y = 0.03; basketG.add(bSh);
