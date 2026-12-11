@@ -1,5 +1,5 @@
-import * as THREE from './three.module.min.js';
-import { tex, normalFrom, blobShadow, maskCanvas, canvasTex, mulberry32 } from './util.js';
+import * as THREE from './three.module.min.js?v=23';
+import { tex, normalFrom, blobShadow, maskCanvas, canvasTex, mulberry32 } from './util.js?v=23';
 
 const A = './';
 const R = mulberry32(20261210);

@@ -35,6 +35,7 @@ export const Audio = {
   musicOn: musicStored,
   started: false,
   failed: {},
+  retried: {},
 
   init() {
     if (this.started) return;
@@ -65,6 +66,7 @@ export const Audio = {
       .then((b) => new Promise((res, rej) => this.ctx.decodeAudioData(b, res, rej)))
       .then((audio) => {
         this.buf[name] = audio;
+        delete this.failed[name];
         if (name.indexOf('music') === 0) this.startMusic();
       })
       .catch(() => { this.failed[name] = true; });
@@ -96,8 +98,21 @@ export const Audio = {
     try { src.start(t0); this.musicSrc = src; } catch (e) { this.musicSrc = null; }
   },
 
+  // the context can fall asleep (phone call, locked screen, a start tap the browser
+  // did not trust). Every tap and every return to the page calls this.
+  unlock() {
+    if (!this.ctx) return;
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+  },
+
   play(name, opts = {}) {
-    if (!this.ctx || this.muted || !this.buf[name]) return;
+    if (!this.ctx || this.muted) return;
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    if (!this.buf[name]) {
+      // a file that failed to load gets one more try instead of staying silent forever
+      if (!this.retried[name]) { this.retried[name] = true; this.load(name); }
+      return;
+    }
     try {
       const src = this.ctx.createBufferSource();
       src.buffer = this.buf[name];

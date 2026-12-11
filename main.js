@@ -1,8 +1,8 @@
-import * as THREE from './three.module.min.js';
-import { Game, CROPS, GOODS, PRODUCTS } from './game.js';
-import { buildWorld, PLOTS } from './world.js';
-import { clamp, lerp } from './util.js';
-import { Audio } from './audio.js';
+import * as THREE from './three.module.min.js?v=23';
+import { Game, CROPS, GOODS, PRODUCTS } from './game.js?v=23';
+import { buildWorld, PLOTS } from './world.js?v=23';
+import { clamp, lerp } from './util.js?v=23';
+import { Audio } from './audio.js?v=23';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -174,14 +174,14 @@ function updateJar(dt) {
   }
 }
 
-// the animals only speak when he touches them: a moo when he taps the cow, a cluck when
-// he taps a hen or picks up her egg. Never on a timer, and one voice at a time.
+// he asked for the animals to speak at random and only when he collects something:
+// never on a plain tap, and not on every single collection
 const VOICE = { cow: 0, hen: 0 };
-function animalVoice(name, minMs, rate) {
-  const now = performance.now();
-  if (now - VOICE[name] < minMs) return;
-  VOICE[name] = now;
-  Audio.play(name, { rate: rate || 0.96 + Math.random() * 0.1 });
+function animalVoice(name, chance, rate) {
+  if (Math.random() > chance) return false;
+  VOICE[name] = performance.now();
+  Audio.play(name, { rate: rate || 0.94 + Math.random() * 0.12 });
+  return true;
 }
 
 pills.filter((p) => p.kind === 'animal').forEach((p) => {
@@ -193,21 +193,20 @@ pills.filter((p) => p.kind === 'animal').forEach((p) => {
       MILK.last = now;
       if (now - MILK.t > TAP_MS) MILK.taps = 0;
       MILK.t = now;
-      if (!game.animalReady(p.id)) { animalVoice('cow', 4000, 0.94); toast('لسه مش وقت الحلب'); return; }
-      if (MILK.taps === 0) animalVoice('cow', 1700, 0.99);
+      if (!game.animalReady(p.id)) { toast('لسه مش وقت الحلب'); return; }
       MILK.taps += 1;
       setJar(MILK.taps);
       Audio.play('milk', { rate: 0.96 + Math.random() * 0.08 });
       if (MILK.taps < 3) { toast('كمّل الحلب ' + MILK.taps + '/3'); return; }
       const got = game.collectAnimal(p.id);
       MILK.taps = 0;
-      if (got) { animalVoice('cow', 1700, 1.05); toast('+2 لبن'); refreshHud(); }
+      if (got) { animalVoice('cow', 0.7, 1.03); toast('+2 لبن'); refreshHud(); }
       setTimeout(() => setJar(0), 1500);
       return;
     }
     const got = game.collectAnimal(p.id);
-    animalVoice('hen', 1600);
-    if (got) { setTimeout(() => Audio.play('egg'), 130); toast('+1 بيضة'); refreshHud(); }
+    const spoke = got ? animalVoice('hen', 0.65) : false;
+    if (got) { setTimeout(() => Audio.play('egg'), spoke ? 150 : 0); toast('+1 بيضة'); refreshHud(); }
   }, true);
 });
 
@@ -792,7 +791,8 @@ function animate() {
           eg.scale.set(sc, sc, sc);
           if (k >= 1) {
             game.collectAnimal(sid);
-            animalVoice('hen', 1600, 1.04);
+            const spoke = animalVoice('hen', 0.65, 1.03);
+            setTimeout(() => Audio.play('egg'), spoke ? 150 : 0);
             scene.remove(eg); a.eggMesh = null;
             refreshHud();
             toast('+1 بيضة');
@@ -900,6 +900,7 @@ window.__cam = cam;
 window.__target = target;
 window.__refreshHud = refreshHud;
 window.__voice = VOICE;
+window.__audio = Audio;
 window.__animalVoice = animalVoice;
 window.__animals = world.animals;
 window.__demo = (mode) => {
@@ -938,7 +939,24 @@ document.getElementById('go').addEventListener('click', () => {
   document.getElementById('start').classList.add('hidden');
   Audio.init();
 });
+
+// a phone call, a locked screen or a blocked start can leave the sound asleep:
+// any touch and any return to the page tries to wake it again
+['pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
+  window.addEventListener(ev, () => Audio.unlock(), { passive: true });
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) Audio.unlock(); });
 window.__renderer = renderer;
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // when a new build takes over, reload once so this page runs the new code and not the copy it opened with
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 window.__ready = true;
 requestAnimationFrame(animate);

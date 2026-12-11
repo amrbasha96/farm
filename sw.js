@@ -1,8 +1,8 @@
-const CACHE = 'mazraa-v22';
+const CACHE = 'mazraa-v23';
 const ASSETS = [
-  './', './index.html', './style.css', './manifest.webmanifest',
-  './main.js', './world.js', './game.js', './util.js', './audio.js',
-  './three.module.min.js',
+  './', './index.html', './style.css?v=23', './manifest.webmanifest',
+  './main.js?v=23', './world.js?v=23', './game.js?v=23', './util.js?v=23', './audio.js?v=23',
+  './three.module.min.js?v=23',
   './grass.webp', './dirt.webp', './wood.webp', './tiles.webp',
   './stone.webp', './palm.webp', './tree.webp', './wheat.webp',
   './corn.webp', './tomato.webp', './hen.webp', './tuft.webp',
@@ -28,7 +28,9 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   const fresh = e.request.mode === 'navigate' || CODE.test(url.pathname) || url.pathname.endsWith('/');
-  const fromNet = () => fetch(e.request).then((res) => {
+  // cache:'reload' makes the browser and the CDN hand us the file as it is now, not the
+  // copy they kept for ten minutes after the last deploy
+  const fromNet = () => fetch(e.request, { cache: 'reload' }).then((res) => {
     const copy = res.clone();
     caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
     return res;
