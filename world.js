@@ -368,25 +368,44 @@ export function buildWorld(scene) {
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(len * 1.15, len * 0.8),
       new THREE.MeshBasicMaterial({ map: blobShadow(), transparent: true, depthWrite: false, opacity: 0.5 }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; g.add(sh);
-    // the milk jar: sits on the ground under her while she is being milked, and fills tap by tap
+    // the milk jar: a clay jar that sits on the ground under her while she is milked.
+    // milk runs from the udder into it on each tap and the level rises in three steps.
     const jar = new THREE.Group();
-    const jarMat = std({ color: 0xb08150, roughness: 0.88 });
-    const jarWall = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.155, 0.30, 16, 1, true), jarMat);
-    jarWall.position.y = 0.16; jarWall.castShadow = true; jar.add(jarWall);
-    const jarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.03, 16), jarMat);
-    jarBase.position.y = 0.015; jar.add(jarBase);
-    const jarLip = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.018, 8, 20), jarMat);
-    jarLip.rotation.x = Math.PI / 2; jarLip.position.y = 0.31; jar.add(jarLip);
-    const milkMat = new THREE.MeshStandardMaterial({ color: 0xfaf5e8, roughness: 0.42, metalness: 0 });
-    const jarMilk = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.15, 0.28, 16), milkMat);
-    jarMilk.position.y = 0.02; jarMilk.scale.y = 0.001; jar.add(jarMilk);
-    jar.position.set(0.05, 0.0, 0.52);
+    const jarMat = std({ color: 0xb9793f, roughness: 0.72, metalness: 0.02 });
+    const jarDark = std({ color: 0x9c5f2c, roughness: 0.8 });
+    const prof = [[0.035, 0.0], [0.115, 0.012], [0.155, 0.05], [0.178, 0.11], [0.183, 0.17],
+                  [0.168, 0.235], [0.128, 0.285], [0.098, 0.318], [0.092, 0.35], [0.104, 0.372], [0.112, 0.382]];
+    const jarPts = prof.map(([r, y]) => new THREE.Vector2(r, y));
+    const jarBody = new THREE.Mesh(new THREE.LatheGeometry(jarPts, 22), jarMat);
+    jarBody.castShadow = true; jarBody.receiveShadow = true; jar.add(jarBody);
+    const jarInner = new THREE.Mesh(new THREE.LatheGeometry(jarPts.map(([r, y]) => new THREE.Vector2(r * 0.93, y)), 22), jarDark);
+    jarInner.position.y = 0.004; jar.add(jarInner);
+    // handle
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.017, 8, 14, Math.PI * 1.25), jarMat);
+    handle.rotation.y = Math.PI / 2; handle.rotation.z = -0.5;
+    handle.position.set(0.17, 0.29, 0); handle.castShadow = true; jar.add(handle);
+    // the milk inside: a column that grows out of the bottom, with a lit surface on top
+    const milkMat = new THREE.MeshStandardMaterial({ color: 0xfdfaf0, roughness: 0.35, metalness: 0 });
+    const milkTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0 });
+    const milkMax = 0.255;
+    const jarMilk = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.135, milkMax, 20), milkMat);
+    jarMilk.position.y = 0.03 + milkMax / 2; jarMilk.scale.y = 0.001; jar.add(jarMilk);
+    const milkTop = new THREE.Mesh(new THREE.CircleGeometry(0.152, 20), milkTopMat);
+    milkTop.rotation.x = -Math.PI / 2; milkTop.position.y = 0.03; milkTop.visible = false; jar.add(milkTop);
+    // the pour: a thin stream from the udder, plus a splash where it lands
+    const streamMat = new THREE.MeshBasicMaterial({ color: 0xfffdf5, transparent: true, opacity: 0.85, depthWrite: false });
+    const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.018, 1, 8), streamMat);
+    stream.visible = false; jar.add(stream);
+    const splash = new THREE.Mesh(new THREE.RingGeometry(0.02, 0.075, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
+    splash.rotation.x = -Math.PI / 2; splash.visible = false; jar.add(splash);
+    jar.position.set(0.30, 0.0, 0.30);
     jar.visible = false;
     g.add(jar);
     root.add(g);
     const a = { group: g, mesh: m, kind: 'cow', id: 'cow-1', phase: R() * 6.28, home: new THREE.Vector3(x, 0, z),
       t: R() * 10, target: new THREE.Vector3(x, 0, z), graze: 0, pose: null,
-      jar: { group: jar, milk: jarMilk } };
+      jar: { group: jar, milk: jarMilk, milkTop, stream, splash, level: 0, target: 0, pourT: 9, milkMax } };
     api.animals.push(a);
     return a;
   }

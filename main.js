@@ -126,11 +126,47 @@ function cowJar() {
 function setJar(part) {
   const j = cowJar();
   if (!j) return;
-  if (part <= 0) { j.group.visible = false; j.milk.scale.y = 0.001; j.milk.position.y = 0.02; return; }
+  if (part <= 0) {
+    j.group.visible = false; j.level = 0; j.target = 0;
+    j.milk.scale.y = 0.001; j.milkTop.visible = false;
+    j.stream.visible = false; j.splash.visible = false;
+    return;
+  }
   j.group.visible = true;
-  const v = Math.min(1, part / 3);
-  j.milk.scale.y = Math.max(0.001, v);
-  j.milk.position.y = 0.02 + (0.28 * v) / 2;
+  j.target = Math.min(1, part / 3);
+  j.pourT = 0;
+  j.stream.visible = true;
+  j.splash.visible = true;
+}
+
+// the jar fills toward its target and the pour runs for a moment on every tap
+function updateJar(dt) {
+  const j = cowJar();
+  if (!j || !j.group.visible) return;
+  j.level += (j.target - j.level) * Math.min(1, dt * 7);
+  const h = Math.max(0.001, j.level);
+  j.milk.scale.y = h;
+  j.milk.position.y = 0.03 + (j.milkMax * h) / 2;
+  j.milkTop.visible = h > 0.03;
+  j.milkTop.position.y = 0.032 + j.milkMax * h;
+  j.pourT += dt;
+  const p = j.pourT;
+  if (p < 0.55) {
+    const top = 0.52, bottom = j.milkTop.position.y + 0.008;
+    const len = Math.max(0.06, top - bottom);
+    j.stream.visible = true;
+    j.stream.scale.y = len;
+    j.stream.position.y = bottom + len / 2;
+    j.stream.material.opacity = 0.9 * Math.min(1, (0.55 - p) * 6);
+    j.splash.visible = true;
+    j.splash.position.y = bottom + 0.005;
+    const k = (p / 0.55) % 1;
+    j.splash.scale.setScalar(0.55 + k * 1.7);
+    j.splash.material.opacity = 0.6 * (1 - k);
+  } else {
+    j.stream.visible = false;
+    j.splash.visible = false;
+  }
 }
 
 pills.filter((p) => p.kind === 'animal').forEach((p) => {
@@ -574,6 +610,8 @@ function animate() {
   world.plots.forEach((pl) => {
     if (pl.wet && pl.wet.material.opacity > 0) pl.wet.material.opacity = Math.max(0, pl.wet.material.opacity - dt * 0.022);
   });
+
+  updateJar(dt);
 
   // eggs the hens leave on the ground until he taps them
   if (world.makeEgg) {
