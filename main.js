@@ -884,6 +884,8 @@ window.__callCart = callCart;
 window.__sendCart = sendCart;
 window.__world = world;
 window.__cam = cam;
+window.__target = target;
+window.__refreshHud = refreshHud;
 window.__animals = world.animals;
 window.__demo = (mode) => {
   // put the farm in a lived-in state for screenshots
