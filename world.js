@@ -24,7 +24,8 @@ export function buildWorld(scene) {
   const grassMap = tex(A + 'grass.webp', { rx: 9, ry: 9 });
   const grass = std({ map: grassMap, normalMap: normalFrom(A + 'grass.webp', 1.1), normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.97, color: 0xf2f0e6 });
   const dirt = std({ map: tex(A + 'dirt.webp', { rx: 6, ry: 6 }), normalMap: normalFrom(A + 'dirt.webp', 1.4), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.98 });
-  const soil = std({ map: tex(A + 'dirt.webp', { rx: 6, ry: 6 }), normalMap: normalFrom(A + 'dirt.webp', 1.8), normalScale: new THREE.Vector2(1, 1), roughness: 1, color: 0xa9825c });
+  // the plots are fellahi clay: red Nile silt, clodded, not flat brown dirt
+  const soil = std({ map: tex(A + 'clay.webp', { rx: 2.2, ry: 2.2 }), normalMap: normalFrom(A + 'clay.webp', 1.5), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.94, metalness: 0.02, color: 0xffffff });
   const wood = std({ map: tex(A + 'wood.webp', { rx: 2, ry: 1 }), normalMap: normalFrom(A + 'wood.webp', 1.2), roughness: 0.88 });
   const woodDark = std({ map: tex(A + 'wood.webp', { rx: 1, ry: 1 }), normalMap: normalFrom(A + 'wood.webp', 1.2), roughness: 0.9, color: 0x9a7550 });
   const tiles = std({ map: tex(A + 'tiles.webp', { rx: 3, ry: 2 }), normalMap: normalFrom(A + 'tiles.webp', 1.5), roughness: 0.82 });
@@ -303,7 +304,7 @@ export function buildWorld(scene) {
     holder.position.y = 0.045;
     g.add(holder);
     const wet = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3),
-      new THREE.MeshStandardMaterial({ color: 0x3a2410, transparent: true, opacity: 0, roughness: 0.28, metalness: 0.12, depthWrite: false }));
+      new THREE.MeshStandardMaterial({ color: 0x3d1f12, transparent: true, opacity: 0, roughness: 0.2, metalness: 0.16, depthWrite: false }));
     wet.rotation.x = -Math.PI / 2; wet.position.y = 0.05; g.add(wet);
     api.plots.push({ group: g, holder, index: i, id: 'plot-' + (i + 1), mesh: null, crop: null, wet });
   });
