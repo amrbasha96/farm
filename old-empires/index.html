@@ -6799,7 +6799,7 @@ function soldierParts(parts,color,x,z,ry,withSpear){
   var skin=hv>.5?0xa8734a:0x96603c,cloth=hv>.5?0x6e5136:0x5c4630;
   var p0=L(0,0);
   /* contact shadow so the figure sits in the ground instead of floating */
-  parts.push(part(CYL,0x2b2118,p0[0],.025,p0[1],1.0,.05,1.0));
+  parts.push(part(CYL,0x6a5940,p0[0],.03,p0[1],.78,.04,.78));
   /* two legs with feet */
   [-.14,.14].forEach(function(dx){
     var lp=L(dx,0);
@@ -7211,7 +7211,7 @@ function animalMesh(kind){
   if(kind==="camel"){
     var coat=0xc9a26a,dark=0xb08c56;
     /* contact shadow */
-    parts.push(part(CYL,0x2b2118,0,.03,0,2.3,.05,2.3));
+    parts.push(part(CYL,0x6a5940,0,.03,0,1.5,.04,1.5));
     /* body and hump */
     parts.push(part(SPH,coat,0,1.66,0,.8,.98,1.95));
     parts.push(part(SPH,coat,0,2.2,-.2,.6,.6,.7));
@@ -8370,11 +8370,11 @@ function caravanMesh(owner){
     grp.add(camel);
     var packs=new THREE.Group();
     var pc=[0xc22e2e,0xe8c85a,0x2e6fb0][i],pc2=[0x2c7a5a,0xc22e6e,0xd97a2e][i];
-    var pp=[part(BOX,pc,-.52,2.2,-i*2.6,.46,.58,.78),
-            part(BOX,pc2,.52,2.2,-i*2.6,.46,.58,.78),
-            part(BOX,0x8a6238,-.52,2.52,-i*2.6,.4,.12,.6),
-            part(BOX,0x8a6238,.52,2.52,-i*2.6,.4,.12,.6),
-            part(CYL,0x6e4a2c,0,2.42,-i*2.6+.5,.3,.42,.3)];
+    var pp=[part(BOX,pc,-.46,2.16,-i*2.6,.36,.44,.6),
+            part(BOX,pc2,.46,2.16,-i*2.6,.36,.44,.6),
+            part(BOX,0x8a6238,-.46,2.4,-i*2.6,.3,.1,.46),
+            part(BOX,0x8a6238,.46,2.4,-i*2.6,.3,.1,.46),
+            part(CYL,0x6e4a2c,0,2.34,-i*2.6+.46,.24,.36,.24)];
     packs.add(mergedMesh(pp));grp.add(packs);
     loads.push(pc);
     /* lead rope to the animal in front */
