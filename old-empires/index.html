@@ -12238,6 +12238,10 @@ function frame(){
           p.label.material.opacity=Math.max(0,Math.min(1,(_d-16)/26));
           if(p.garrisonLabel)p.garrisonLabel.material.opacity=p.label.material.opacity;
         }
+        if(p.army&&p.army.label&&p.army.label.material){
+          var _da=camera.position.distanceTo(p.army.group.position);
+          p.army.label.material.opacity=Math.max(0,Math.min(1,(_da-20)/30));
+        }
       });
       seaTex.offset.x=elapsed*.004;seaTex.offset.y=elapsed*.0022;
       cloudGroup.children.forEach(function(c,ci){
