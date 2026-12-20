@@ -6803,7 +6803,7 @@ await yieldFrame();
 var playerBorder=null;
 function buildPlayerBorder(){
   if(playerBorder){mapGroup.remove(playerBorder);playerBorder.geometry.dispose();playerBorder=null;}
-  var CELL=2.6,R_T=7.4,cells={};
+  var CELL=2.6,R_T=10.2,cells={};
   function key(ix,iz){return ix+"_"+iz;}
   var owned=PROVS.filter(function(p){return p.owner===player;});
   if(!owned.length)return;
