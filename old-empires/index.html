@@ -5277,7 +5277,7 @@ PROV_RAW.forEach(function(r){
 /* push the cities apart so every pair keeps obvious open ground between them.
    Real geography stays the layout; a city may shift a few units to make the gaps read. */
 (function spaceCities(){
-  var MIN=15.5, MAX_X=252, MAX_Z=138;
+  var MIN=18.0, MAX_X=252, MAX_Z=138;
   for(var it=0; it<80; it++){
     var moved=0;
     for(var i=0;i<PROVS.length;i++){
@@ -6814,9 +6814,14 @@ function buildPlayerBorder(){
       if((wx-p.x)*(wx-p.x)+(wz-p.z)*(wz-p.z)<=R_T*R_T)cells[key(ix,iz)]=1;
     }
   });
-  var pos=[];
+  var pos=[],BW=.85;
   function edge(x1,z1,x2,z2){
-    pos.push(x1,heightAt(x1,z1)+.34,z1,x2,heightAt(x2,z2)+.34,z2);
+    var dx=x2-x1,dz=z2-z1,len=Math.sqrt(dx*dx+dz*dz)||1;
+    var nx=-dz/len*BW,nz=dx/len*BW;
+    var ax=x1+nx,az=z1+nz,bx=x1-nx,bz=z1-nz,
+        cx2=x2+nx,cz2=z2+nz,dx2=x2-nx,dz2=z2-nz;
+    pos.push(ax,heightAt(ax,az)+.34,az, bx,heightAt(bx,bz)+.34,bz, cx2,heightAt(cx2,cz2)+.34,cz2,
+             bx,heightAt(bx,bz)+.34,bz, dx2,heightAt(dx2,dz2)+.34,dz2, cx2,heightAt(cx2,cz2)+.34,cz2);
   }
   Object.keys(cells).forEach(function(k){
     var q=k.split("_"),ix=+q[0],iz=+q[1];
@@ -6829,9 +6834,10 @@ function buildPlayerBorder(){
   if(!pos.length)return;
   var g=new THREE.BufferGeometry();
   g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
-  var col=new THREE.Color(CIVS[player].color).lerp(new THREE.Color(0xffffff),.5);
-  playerBorder=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:col,
-    transparent:true,opacity:.95,depthWrite:false}));
+  var col=new THREE.Color(CIVS[player].color).lerp(new THREE.Color(0xffffff),.55);
+  playerBorder=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:col,
+    transparent:true,opacity:.92,depthWrite:false,side:THREE.DoubleSide,
+    polygonOffset:true,polygonOffsetFactor:-3}));
   playerBorder.renderOrder=2;mapGroup.add(playerBorder);
 }
 buildPlayerBorder();
