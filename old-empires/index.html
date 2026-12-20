@@ -12232,6 +12232,12 @@ function frame(){
       PROVS.forEach(function(p,idx){
         if(p.flag)p.flag.rotation.y=Math.sin(elapsed*2.4+idx)*.35;
         if(p.army&&p.army.flag)p.army.flag.rotation.y=Math.sin(elapsed*3+idx*1.7)*.4;
+        /* name plates shrink away when the camera is close, so they stop covering the ground */
+        if(p.label&&p.label.material){
+          var _d=camera.position.distanceTo(p.group.position);
+          p.label.material.opacity=Math.max(0,Math.min(1,(_d-16)/26));
+          if(p.garrisonLabel)p.garrisonLabel.material.opacity=p.label.material.opacity;
+        }
       });
       seaTex.offset.x=elapsed*.004;seaTex.offset.y=elapsed*.0022;
       cloudGroup.children.forEach(function(c,ci){
