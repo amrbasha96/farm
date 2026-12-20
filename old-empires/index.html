@@ -6676,8 +6676,13 @@ function buildCity(p){
   /* trees + green fields around the city */
   for(var ti2=0;ti2<6;ti2++){var ta=seed+ti2*1.13,tr=R+1.5+(ti2%3)*.8;
     var tx2=Math.cos(ta)*tr,tz2=Math.sin(ta)*tr;
-    parts.push(part(CYL,0x7a5636,tx2,.5,tz2,.16,1,.16));
-    parts.push(part(SPH,ti2%3?0x4a8a3a:0x5da84c,tx2,1.45,tz2,1.05,.95,1.05));}
+    /* layered canopies read as foliage; one big sphere reads as a green blob */
+    var ts=.72+((ti2*29)%10)/10*.38;
+    var leafA=ti2%3?0x467f33:0x59a046,leafB=ti2%3?0x5b9a4a:0x6cb458;
+    parts.push(part(CYL,0x6e4c2e,tx2,.52*ts,tz2,.14*ts,1.05*ts,.14*ts));
+    parts.push(part(SPH,leafA,tx2,1.3*ts,tz2,.84*ts,.76*ts,.84*ts));
+    parts.push(part(SPH,leafB,tx2+.28*ts,1.55*ts,tz2-.2*ts,.6*ts,.56*ts,.6*ts));
+    parts.push(part(SPH,leafA,tx2-.22*ts,1.62*ts,tz2+.18*ts,.48*ts,.48*ts,.48*ts));}
   /* tilled fields: recorded in world space and draped over the terrain afterwards,
      so they follow the ground instead of hovering above it */
   fieldSpecs.push({x:p.x+(-R-1.7)*1.24,z:p.z+(R*.7)*1.24,w:3.2,d:2.3,r:.4,c:0x7ab85a});
