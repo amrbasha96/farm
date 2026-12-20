@@ -4968,7 +4968,7 @@ window.addEventListener("error",function(e){
    Every city sits at its real longitude/latitude, so the map is
    the real Eurasia: Libya, Egypt, Iraq, the Levant, Persia,
    India and China with their true coastlines. */
-var SX=2.95, SZ=4.15, LON0=62, LAT0=29;
+var SX=3.55, SZ=4.95, LON0=62, LAT0=29;
 function PX(lon){return (lon-LON0)*SX;}
 function PZ(lat){return (LAT0-lat)*SZ;}
 
@@ -5274,6 +5274,30 @@ PROV_RAW.forEach(function(r){
     pop:Math.round((r[5]+r[6])*4200+9000)};
   PROVS.push(p);provById[p.id]=p;adj[p.id]=[];
 });
+/* push the cities apart so every pair keeps obvious open ground between them.
+   Real geography stays the layout; a city may shift a few units to make the gaps read. */
+(function spaceCities(){
+  var MIN=15.5, MAX_X=252, MAX_Z=138;
+  for(var it=0; it<80; it++){
+    var moved=0;
+    for(var i=0;i<PROVS.length;i++){
+      for(var j=i+1;j<PROVS.length;j++){
+        var a=PROVS[i],b=PROVS[j];
+        var dx=b.x-a.x,dz=b.z-a.z,d=Math.sqrt(dx*dx+dz*dz);
+        if(d>=MIN||d<.0001)continue;
+        var push=(MIN-d)*.52,ux=dx/d,uz=dz/d;
+        a.x-=ux*push;a.z-=uz*push;
+        b.x+=ux*push;b.z+=uz*push;
+        moved++;
+      }
+    }
+    PROVS.forEach(function(p){
+      p.x=Math.max(-MAX_X,Math.min(MAX_X,p.x));
+      p.z=Math.max(-MAX_Z,Math.min(MAX_Z,p.z));
+    });
+    if(!moved)break;
+  }
+})();
 var LINKS=LINKS_RAW.split(" ").map(function(s){return s.split("-");});
 LINKS.forEach(function(l){
   if(!provById[l[0]]||!provById[l[1]])return;
@@ -6572,6 +6596,7 @@ function landmarkParts(p,parts){
     }
   }
 }
+var CITY_SCALE=1.05;
 var fieldSpecs=[],cityShadowSpecs=[];
 function buildCity(p){
   var grp=new THREE.Group();
@@ -6589,8 +6614,8 @@ function buildCity(p){
     var gp=geo.attributes.position,base=heightAt(p.x,p.z);
     for(var vi=0;vi<gp.count;vi++){
       var lx=gp.getX(vi),ly=gp.getY(vi);
-      var wx=p.x+lx*1.24,wz=p.z-ly*1.24;
-      gp.setZ(vi,(heightAt(wx,wz)-base)/1.24+lift);
+      var wx=p.x+lx*CITY_SCALE,wz=p.z-ly*CITY_SCALE;
+      gp.setZ(vi,(heightAt(wx,wz)-base)/CITY_SCALE+lift);
     }
     gp.needsUpdate=true;geo.computeVertexNormals();
     mesh.position.y=0;
@@ -6598,8 +6623,8 @@ function buildCity(p){
   (function(geo,mesh){var gp=geo.attributes.position,base=heightAt(p.x,p.z);
     for(var vi=0;vi<gp.count;vi++){
       var lx=gp.getX(vi),ly=gp.getY(vi);
-      var wx=p.x+lx*1.24,wz=p.z-ly*1.24;
-      gp.setZ(vi,(heightAt(wx,wz)-base)/1.24+.08);
+      var wx=p.x+lx*CITY_SCALE,wz=p.z-ly*CITY_SCALE;
+      gp.setZ(vi,(heightAt(wx,wz)-base)/CITY_SCALE+.08);
     }
     gp.needsUpdate=true;geo.computeVertexNormals();mesh.position.y=0;
   })(ring.geometry,ring);
@@ -6607,13 +6632,13 @@ function buildCity(p){
   var sc=STYLE_COLORS[p.style],parts=[];
   /* city wall + towers */
   parts.push(part(new THREE.CylinderGeometry(R,R+.14,.72,12,1,true),0xbfa678,0,.36,0));
-  for(var i=0;i<8;i++){var a=i/8*Math.PI*2;
+  for(var i=0;i<6;i++){var a=i/6*Math.PI*2;
     parts.push(part(BOX,sc.wall,Math.cos(a)*R,.62,Math.sin(a)*R,.42,1.24,.42,0,-a,0));
     parts.push(part(CONE4,sc.roof,Math.cos(a)*R,1.42,Math.sin(a)*R,.55,.4,.55,0,Math.PI/4-a,0));
   }
   /* houses: several building types, so a city reads as built rather than stamped */
   var seed=Math.abs(Math.sin(p.lon*12.9+p.lat*7.7))*100;
-  var nH=cap?30:22;
+  var nH=cap?21:15;
   var isCN2=(p.style==="cn"),
       isFlatRoof=(p.style==="eg"||p.style==="ar"||p.style==="ba"||p.style==="st");
   for(var j=0;j<nH;j++){
@@ -6671,7 +6696,7 @@ function buildCity(p){
     }
   }
   /* crenellations + gate towers */
-  for(var ci=0;ci<16;ci++){var ca=ci/16*Math.PI*2;
+  for(var ci=0;ci<12;ci++){var ca=ci/12*Math.PI*2;
     parts.push(part(BOX,0xd8c49a,Math.cos(ca)*R,.92,Math.sin(ca)*R,.3,.42,.3,0,-ca,0));}
   /* trees + green fields around the city */
   for(var ti2=0;ti2<6;ti2++){var ta=seed+ti2*1.13,tr=R+1.5+(ti2%3)*.8;
@@ -6685,8 +6710,8 @@ function buildCity(p){
     parts.push(part(SPH,leafA,tx2-.22*ts,1.62*ts,tz2+.18*ts,.48*ts,.48*ts,.48*ts));}
   /* tilled fields: recorded in world space and draped over the terrain afterwards,
      so they follow the ground instead of hovering above it */
-  fieldSpecs.push({x:p.x+(-R-1.7)*1.24,z:p.z+(R*.7)*1.24,w:3.2,d:2.3,r:.4,c:0x7ab85a});
-  fieldSpecs.push({x:p.x+(R+1.6)*1.24,z:p.z+(-R*.8)*1.24,w:2.9,d:2.1,r:-.3,c:0x8fc46a});
+  fieldSpecs.push({x:p.x+(-R-1.7)*CITY_SCALE,z:p.z+(R*.7)*CITY_SCALE,w:3.2,d:2.3,r:.4,c:0x7ab85a});
+  fieldSpecs.push({x:p.x+(R+1.6)*CITY_SCALE,z:p.z+(-R*.8)*CITY_SCALE,w:2.9,d:2.1,r:-.3,c:0x8fc46a});
   if(p.kind==="coast"){
     /* harbour pier + little ships */
     parts.push(part(BOX,0x8a6238,R+1.9,.32,0,3.4,.4,1.1));
@@ -6714,10 +6739,10 @@ function buildCity(p){
   var hit=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,7,8),
     new THREE.MeshBasicMaterial({visible:false}));
   hit.position.y=2.4;hit.userData.prov=p;grp.add(hit);p.hit=hit;
-  grp.scale.setScalar(1.24);
+  grp.scale.setScalar(CITY_SCALE);
   grp.position.set(p.x,heightAt(p.x,p.z),p.z);
   mapGroup.add(grp);p.group=grp;
-  cityShadowSpecs.push({x:p.x,z:p.z,y:heightAt(p.x,p.z)+.07,r:(R+1.5)*1.24});
+  cityShadowSpecs.push({x:p.x,z:p.z,y:heightAt(p.x,p.z)+.07,r:(R+1.5)*CITY_SCALE});
 }
 for(var bci=0;bci<PROVS.length;bci++){
   buildCity(PROVS[bci]);
@@ -6774,9 +6799,46 @@ await yieldFrame();
     }
   }
 })();
+/* ---- border of the player's realm: a draped outline around the cities he holds ---- */
+var playerBorder=null;
+function buildPlayerBorder(){
+  if(playerBorder){mapGroup.remove(playerBorder);playerBorder.geometry.dispose();playerBorder=null;}
+  var CELL=2.6,R_T=7.4,cells={};
+  function key(ix,iz){return ix+"_"+iz;}
+  var owned=PROVS.filter(function(p){return p.owner===player;});
+  if(!owned.length)return;
+  owned.forEach(function(p){
+    var r=Math.ceil(R_T/CELL),cx=Math.round(p.x/CELL),cz=Math.round(p.z/CELL);
+    for(var ix=cx-r;ix<=cx+r;ix++)for(var iz=cz-r;iz<=cz+r;iz++){
+      var wx=ix*CELL,wz=iz*CELL;
+      if((wx-p.x)*(wx-p.x)+(wz-p.z)*(wz-p.z)<=R_T*R_T)cells[key(ix,iz)]=1;
+    }
+  });
+  var pos=[];
+  function edge(x1,z1,x2,z2){
+    pos.push(x1,heightAt(x1,z1)+.34,z1,x2,heightAt(x2,z2)+.34,z2);
+  }
+  Object.keys(cells).forEach(function(k){
+    var q=k.split("_"),ix=+q[0],iz=+q[1];
+    var x0=ix*CELL-CELL/2,x1=x0+CELL,z0=iz*CELL-CELL/2,z1=z0+CELL;
+    if(!cells[key(ix,iz-1)])edge(x0,z0,x1,z0);
+    if(!cells[key(ix,iz+1)])edge(x0,z1,x1,z1);
+    if(!cells[key(ix-1,iz)])edge(x0,z0,x0,z1);
+    if(!cells[key(ix+1,iz)])edge(x1,z0,x1,z1);
+  });
+  if(!pos.length)return;
+  var g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  var col=new THREE.Color(CIVS[player].color).lerp(new THREE.Color(0xffffff),.5);
+  playerBorder=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:col,
+    transparent:true,opacity:.95,depthWrite:false}));
+  playerBorder.renderOrder=2;mapGroup.add(playerBorder);
+}
+buildPlayerBorder();
 function refreshProvColor(p){
   var c=new THREE.Color(CIVS[p.owner].color);
   refreshTerritory();
+  try{if(typeof buildPlayerBorder==="function")buildPlayerBorder();}catch(e){}
   p.disc.material.color.copy(c);p.ring.material.color.copy(c);
   p.flag.material.color.copy(c);
   if(p.garrisonLabel){p.group.remove(p.garrisonLabel);p.garrisonLabel=null;}
