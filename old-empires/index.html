@@ -5039,11 +5039,13 @@ function makeCamelModels(){
   return im;
 }
 function updateArmyModels(){
+  var c=(window.__g&&window.__g.camera)||null;
+  if(!c)return;
   for(var i=0;i<armyModels.length;i++){
     var m=armyModels[i];
     if(!m.parent)continue;
     m.getWorldPosition(_amv);
-    m.visible=camera.position.distanceTo(_amv)<170;
+    m.visible=c.position.distanceTo(_amv)<170;
   }
 }
 
