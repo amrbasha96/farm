@@ -6794,22 +6794,43 @@ function refreshGarrisonLabel(p){
 function soldierParts(parts,color,x,z,ry,withSpear){
   var c=Math.cos(ry),s=Math.sin(ry);
   function L(dx,dz){return [x+dx*c+dz*s,z-dx*s+dz*c];}
-  var b=L(0,0),fwd=L(0,.07);
-  parts.push(part(CONE,0xcbb489,b[0],.14,b[1],.72,.3,.72));
-  parts.push(part(CYL,0x4a3f30,b[0],.58,b[1],.6,.92,.6));
-  parts.push(part(CYL,0x6e5136,fwd[0],.86,fwd[1],.66,.52,.66));
-  parts.push(part(BOX,color,fwd[0],1.02,fwd[1],.68,.2,.68,0,-ry,0));
-  parts.push(part(BOX,0x8a7a5f,fwd[0],.8,fwd[1],.7,.07,.7,0,-ry,.5));
-  parts.push(part(SPH,0xa8734a,fwd[0],1.36,fwd[1],.5,.52,.5));
-  parts.push(part(CONE,0x8a7a5a,fwd[0],1.62,fwd[1],.56,.44,.56));
-  parts.push(part(CYL,0x6e5c42,fwd[0],1.44,fwd[1],.6,.12,.6));
-  var sh=L(.36,.05);
-  parts.push(part(BOX,0x74563a,sh[0],.66,sh[1],.13,.78,.56,0,-ry,0));
-  parts.push(part(SPH,0x8f8a7c,sh[0]+.06*c,.68,sh[1]-.06*s,.2,.2,.2));
+  var hv=Math.abs(Math.sin(x*12.9+z*7.7));
+  var lean=(hv-.5)*.10;
+  var skin=hv>.5?0xa8734a:0x96603c,cloth=hv>.5?0x6e5136:0x5c4630;
+  var p0=L(0,0);
+  /* contact shadow so the figure sits in the ground instead of floating */
+  parts.push(part(CYL,0x2b2118,p0[0],.025,p0[1],1.0,.05,1.0));
+  /* two legs with feet */
+  [-.14,.14].forEach(function(dx){
+    var lp=L(dx,0);
+    parts.push(part(CYL,0x4a3f30,lp[0],.36,lp[1],.21,.72,.21));
+    parts.push(part(BOX,0x33291d,lp[0]+.04*c,.05,lp[1]-.04*s,.26,.1,.4,0,-ry,0));
+  });
+  /* tunic, coloured over-tunic, belt */
+  var tp=L(0,.02);
+  parts.push(part(CYL,cloth,tp[0],.84,tp[1],.56,.66,.56));
+  parts.push(part(BOX,color,tp[0],.92,tp[1],.6,.4,.52,0,-ry,0));
+  parts.push(part(BOX,0x3a2f22,tp[0],.7,tp[1],.58,.09,.5,0,-ry,0));
+  /* shoulders and both arms */
+  parts.push(part(BOX,color,tp[0],1.2,tp[1],.66,.16,.44,0,-ry,0));
+  var ar=L(.34,.05),al=L(-.34,.05);
+  parts.push(part(CYL,skin,ar[0],1.02,ar[1],.15,.5,.15,0,0,-.18));
+  parts.push(part(CYL,skin,al[0],1.0,al[1],.15,.46,.15,0,0,.2));
+  /* neck, head, eye band, helmet with a crest */
+  var hp=L(0,.03);
+  parts.push(part(CYL,0x8f5f3c,hp[0],1.31,hp[1],.15,.12,.15));
+  parts.push(part(SPH,skin,hp[0],1.47,hp[1],.36,.4,.34));
+  parts.push(part(BOX,0x2e2418,hp[0]+.1*c,1.5,hp[1]-.1*s,.05,.05,.16,0,-ry,0));
+  parts.push(part(CONE,hv>.5?0x8a7a5a:0x6e5c42,hp[0],1.66,hp[1],.42,.3,.42));
+  parts.push(part(BOX,0x7a2e2e,hp[0],1.79,hp[1],.1,.14,.3,0,-ry,0));
+  /* round shield on the left arm */
+  var sh=L(-.42,.08);
+  parts.push(part(CYL,color,sh[0],1.02,sh[1],.62,.1,.62,Math.PI/2,0,-ry));
+  parts.push(part(SPH,0xb8a068,sh[0],1.02,sh[1],.16,.16,.16));
   if(withSpear){
-    var sp=L(-.36,.05);
-    parts.push(part(CYL,0x6e4f30,sp[0],1.08,sp[1],.07,2.1,.07,0,0,.09));
-    parts.push(part(CONE,0xa8a294,sp[0]-.09,2.24,sp[1],.17,.36,.17,0,0,.09));
+    var spp=L(.4,.08);
+    parts.push(part(CYL,0x6e4f30,spp[0],1.15,spp[1],.06,2.2,.06,0,0,.06+lean));
+    parts.push(part(CONE,0xb8b2a0,spp[0]-.06,2.3,spp[1],.15,.34,.15,0,0,.06));
   }
 }
 function chariotParts(parts,color,x,z){
@@ -6957,7 +6978,7 @@ function makeArmy(civ,prov,inf,arc,cha){
          specType:(prov&&prov.style==="in")?"india":civ,group:grp,flag:flag,
          commander:makeCommander(civ),formation:"heart",aura:aura,
          x:prov.x+4.5,z:prov.z+3.3,label:null};
-  grp.scale.setScalar(1.32);
+  grp.scale.setScalar(1.5);
   grp.position.set(a.x,heightAt(a.x,a.z),a.z);
   var hit=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,7,8),
     new THREE.MeshBasicMaterial({visible:false}));
@@ -7188,13 +7209,29 @@ function groundTexture(p,st){
 function animalMesh(kind){
   var parts=[];
   if(kind==="camel"){
-    parts.push(part(BOX,0xc9a26a,0,1.55,0,.72,.78,1.9));
-    parts.push(part(SPH,0xc9a26a,0,2.05,-.25,.75,.7,.9));
-    parts.push(part(BOX,0xc9a26a,0,2.25,1.15,.4,1.15,.45,-.55,0,0));
-    parts.push(part(BOX,0xc9a26a,0,2.85,1.55,.36,.4,.75));
-    [[-.26,.7],[.26,.7],[-.26,-.7],[.26,-.7]].forEach(function(l){
-      parts.push(part(BOX,0xb8905a,l[0],.62,l[1],.2,1.25,.2));});
-    parts.push(part(BOX,0xc22e2e,0,2.32,-.25,.85,.22,1));
+    var coat=0xc9a26a,dark=0xb08c56;
+    /* contact shadow */
+    parts.push(part(CYL,0x2b2118,0,.03,0,2.3,.05,2.3));
+    /* body and hump */
+    parts.push(part(SPH,coat,0,1.66,0,.8,.98,1.95));
+    parts.push(part(SPH,coat,0,2.2,-.2,.6,.6,.7));
+    /* neck curving up and forward */
+    parts.push(part(CYL,coat,0,2.05,.92,.34,1.05,.34,.55,0,0));
+    parts.push(part(CYL,coat,0,2.62,1.38,.29,.9,.29,.85,0,0));
+    /* head, muzzle, ears */
+    parts.push(part(BOX,coat,0,2.98,1.66,.34,.4,.72));
+    parts.push(part(BOX,dark,0,2.88,2.02,.27,.24,.3));
+    [-.14,.14].forEach(function(dx){parts.push(part(CONE,dark,dx,3.2,1.55,.09,.16,.09));});
+    /* legs with joints and hooves */
+    [[-.3,.72],[.3,.72],[-.3,-.72],[.3,-.72]].forEach(function(l){
+      parts.push(part(CYL,dark,l[0],.92,l[1],.21,.92,.21));
+      parts.push(part(CYL,coat,l[0],.3,l[1],.17,.62,.17));
+      parts.push(part(BOX,0x8a6a42,l[0],.07,l[1],.24,.1,.34));
+    });
+    /* tail and saddle blanket */
+    parts.push(part(CYL,dark,0,1.55,-1.02,.08,.72,.08,.35,0,0));
+    parts.push(part(BOX,0xc22e2e,0,2.0,-.2,.92,.14,1.15));
+    parts.push(part(BOX,0xe8c85a,0,2.08,-.2,.62,.1,.72));
   }else if(kind==="elephant"){
     parts.push(part(SPH,0x9a9aa2,0,1.9,0,2.1,1.9,2.7));
     parts.push(part(SPH,0x9a9aa2,0,2.3,1.7,1.5,1.5,1.3));
@@ -8326,15 +8363,32 @@ var CARAVAN_ROUTES=[
 var caravans=[];
 function caravanMesh(owner){
   var grp=new THREE.Group();
+  var loads=[];
   for(var i=0;i<3;i++){
     var camel=animalMesh("camel");
     camel.position.set(0,0,-i*2.6);camel.scale.setScalar(.92);
     grp.add(camel);
     var packs=new THREE.Group();
-    var pp=[part(BOX,[0xc22e2e,0xe8c85a,0x2e6fb0][i],-.55,2.15,-i*2.6,.5,.62,.8),
-            part(BOX,[0x2c7a5a,0xc22e6e,0xd97a2e][i],.55,2.15,-i*2.6,.5,.62,.8)];
+    var pc=[0xc22e2e,0xe8c85a,0x2e6fb0][i],pc2=[0x2c7a5a,0xc22e6e,0xd97a2e][i];
+    var pp=[part(BOX,pc,-.52,2.2,-i*2.6,.46,.58,.78),
+            part(BOX,pc2,.52,2.2,-i*2.6,.46,.58,.78),
+            part(BOX,0x8a6238,-.52,2.52,-i*2.6,.4,.12,.6),
+            part(BOX,0x8a6238,.52,2.52,-i*2.6,.4,.12,.6),
+            part(CYL,0x6e4a2c,0,2.42,-i*2.6+.5,.3,.42,.3)];
     packs.add(mergedMesh(pp));grp.add(packs);
+    loads.push(pc);
+    /* lead rope to the animal in front */
+    if(i<2)pp.push(part(BOX,0x5a4230,0,2.6,-i*2.6-1.3,.05,.05,2.6));
   }
+  /* two drivers walking beside the line, one with a staff */
+  (function(){
+    var dp=[];
+    soldierParts(dp,0x8a6a42,-1.55,1.1,0,false);
+    soldierParts(dp,0x7a5a36,1.5,-2.3,0,false);
+    dp.push(part(CYL,0x6e4f30,-1.95,1.15,1.1,.05,1.9,.05,0,0,.08));
+    dp.push(part(CONE,0x9a8a68,-1.95,2.15,1.1,.13,.26,.13));
+    grp.add(mergedMesh(dp));
+  })();
   var pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,3.4,6),
     new THREE.MeshStandardMaterial({color:0x6e4a2c,roughness:.9}));
   pole.position.set(0,3.4,.6);grp.add(pole);
@@ -12085,6 +12139,7 @@ beginGame=function(){
   if(!scenarioState)toast("اسحب الخريطة بحرية، ودوس على عاصمتك ★ وبعدين 🏙️ ادخل المدينة");
 };
 sceneReady=true;
+window.__g={enterCity:enterCity,exitCity:exitCity,provById:provById,camera:camera,controls:controls,scene:scene,renderer:renderer,heightAt:heightAt,PROVS:PROVS,mapGroup:mapGroup,animations:animations,caravans:caravans,spawnCaravans:spawnCaravans};
 setLoadNote("");
 if(startRequested)beginGame();
 $("againBtn").onclick=function(){location.reload();};
